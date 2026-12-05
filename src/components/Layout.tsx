@@ -1,11 +1,12 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Outlet, Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LogOut, Menu, Bell, Search, X, Package, Warehouse, ClipboardCheck, MapPin, ArrowDownToLine, ArrowLeftRight, Truck, Utensils, ShoppingCart, CreditCard, TentTree, ClipboardList, CalendarCheck, FileBarChart, History, Users, Printer, Shield, type LucideIcon } from 'lucide-react';
+import { LogOut, Search, X } from 'lucide-react';
 import icon from '../images/icon.png';
 import rioDasPedrasLogo from '../images/LOGO-ACQUA-PARK-TOPO-SITE-300X300-1.png';
 import { api } from '../lib/api';
-import { activeNavigation, visibleNavigation } from '../lib/navigation';
+import { activeNavigation, navigationPageIcon, visibleNavigation } from '../lib/navigation';
+import FatCowIcon from './FatCowIcon';
 import { useToast } from './Toast';
 
 const modulePermissions: Record<string, string> = {
@@ -53,17 +54,8 @@ const roleLabels: Record<string, string> = {
   FRENTE_VENDAS: 'Frente de Vendas',
 };
 
-const pageIcons: Record<string, LucideIcon> = {
-  '/stock': Warehouse, '/products': Package, '/inventories': ClipboardCheck, '/locations': MapPin,
-  '/entries': ArrowDownToLine, '/transfers': ArrowLeftRight, '/supplies': Truck, '/consumption': Utensils,
-  '/sales': ShoppingCart, '/commands': CreditCard, '/kiosks': TentTree, '/pending': ClipboardList,
-  '/closings': CalendarCheck, '/reports': FileBarChart, '/audit': History, '/users': Users,
-  '/printer': Printer, '/security': Shield,
-};
-
 function NavigationIcon({ path }: { path: string }) {
-  const Icon = pageIcons[path] || ClipboardList;
-  return <Icon size={17} aria-hidden="true" className="shrink-0"/>;
+  return <FatCowIcon name={navigationPageIcon(path)} size={20}/>;
 }
 
 export default function Layout() {
@@ -151,7 +143,7 @@ export default function Layout() {
                   }`
                 }
               >
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.color}`}><item.icon size={21} aria-hidden="true" /></span>
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.color}`}><FatCowIcon name={item.icon} size={24}/></span>
                 <span className={sidebarCollapsed ? 'lg:hidden' : ''}>{item.label}</span>
               </Link>
             ))}
@@ -177,6 +169,7 @@ export default function Layout() {
             </button>
           </div>
         </div>
+        <a className="shrink-0 bg-surface-50 px-4 pb-2 text-xs text-surface-600 underline" href="https://www.fatcow.com/free-icons" target="_blank" rel="noreferrer">Ícones: FatCow</a>
       </aside>
 
       {/* Main content */}
@@ -188,7 +181,7 @@ export default function Layout() {
             onClick={() => setSidebarOpen(true)}
             aria-label="Abrir menu" aria-expanded={sidebarOpen}
           >
-            <Menu size={22} /><span>Menu</span>
+            <FatCowIcon name="text_list_bullets" size={22}/><span>Menu</span>
           </button>
           <button
             className="hidden lg:inline-flex items-center gap-2 rounded border-2 border-surface-800 bg-surface-800 px-3 py-2 text-sm font-bold text-white hover:bg-surface-700"
@@ -197,11 +190,11 @@ export default function Layout() {
             aria-label={sidebarCollapsed ? 'Abrir menu lateral' : 'Fechar menu lateral'}
             aria-expanded={!sidebarCollapsed}
           >
-            <Menu size={22} /> {sidebarCollapsed ? 'Abrir menu' : 'Fechar menu'}
+            <FatCowIcon name="text_list_bullets" size={22}/> {sidebarCollapsed ? 'Abrir menu' : 'Fechar menu'}
           </button>
           <div className="relative ml-2 min-w-0 max-w-sm flex-1"><label htmlFor="find-page" className="sr-only">Encontrar uma tela</label><Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-surface-500"/><input id="find-page" value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') setSearch(''); }} placeholder="Encontrar uma tela" className="w-full py-2 pl-9 pr-9"/>{search && <button type="button" aria-label="Limpar busca de telas" onClick={() => setSearch('')} className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-1.5"><X size={16}/></button>}{searchTerm && <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-full overflow-auto rounded-lg border border-surface-200 bg-white p-2 shadow-lg">{searchResults.map((page) => <NavLink key={page.path} to={page.path} onClick={() => setSearch('')} className="block rounded-lg px-3 py-2 hover:bg-brand-50"><span className="block text-sm font-semibold">{page.label}</span><span className="block text-xs text-surface-600">{page.description}</span></NavLink>)}{!searchResults.length && <p className="p-3 text-sm text-surface-600">Nenhuma tela encontrada entre seus acessos.</p>}</div>}</div>
           <div className="flex-1" />
-          <div className="relative mr-2"><button onClick={() => setNotificationsOpen((value) => !value)} className="relative rounded-lg p-2 text-surface-600 hover:bg-surface-100" aria-label={`Notificações${notifications.unread ? `, ${notifications.unread} não lidas` : ''}`} aria-expanded={notificationsOpen}><Bell size={19}/>{notifications.unread > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500"/>}</button>{notificationsOpen && <div className="absolute right-0 top-11 z-50 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-lg border bg-white shadow-xl"><div className="flex items-center justify-between border-b px-4 py-3"><p className="text-sm font-semibold">Notificações</p><button className="text-sm text-brand-700" onClick={async () => { try { await api.readAllNotifications(); setNotifications((current: any) => ({ ...current, unread: 0, data: current.data.map((item: any) => ({ ...item, readAt: new Date() })) })); } catch { showToast('error', 'Não foi possível atualizar as notificações. Tente novamente.'); } }}>Marcar como lidas</button></div><div className="max-h-80 divide-y overflow-auto">{notifications.data.map((item: any) => <button key={item.id} className={`block w-full p-4 text-left hover:bg-surface-50 ${!item.readAt ? 'bg-brand-50/50' : ''}`} onClick={async () => { try { await api.readNotification(item.id); setNotificationsOpen(false); if (item.link) navigate(item.link); } catch { showToast('error', 'Não foi possível abrir a notificação. Tente novamente.'); } }}><p className="text-sm font-medium">{item.title}</p><p className="mt-1 text-sm text-surface-600">{item.message}</p><p className="mt-1 text-xs text-surface-600">{new Date(item.createdAt).toLocaleString('pt-BR')}</p></button>)}{!notifications.data.length && <p className="p-6 text-center text-sm text-surface-600">Nenhuma notificação</p>}</div></div>}</div>
+          <div className="relative mr-2"><button onClick={() => setNotificationsOpen((value) => !value)} className="relative rounded-lg p-2 text-surface-600 hover:bg-surface-100" aria-label={`Notificações${notifications.unread ? `, ${notifications.unread} não lidas` : ''}`} aria-expanded={notificationsOpen}><FatCowIcon name="bell" size={20}/>{notifications.unread > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500"/>}</button>{notificationsOpen && <div className="absolute right-0 top-11 z-50 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-lg border bg-white shadow-xl"><div className="flex items-center justify-between border-b px-4 py-3"><p className="text-sm font-semibold">Notificações</p><button className="text-sm text-brand-700" onClick={async () => { try { await api.readAllNotifications(); setNotifications((current: any) => ({ ...current, unread: 0, data: current.data.map((item: any) => ({ ...item, readAt: new Date() })) })); } catch { showToast('error', 'Não foi possível atualizar as notificações. Tente novamente.'); } }}>Marcar como lidas</button></div><div className="max-h-80 divide-y overflow-auto">{notifications.data.map((item: any) => <button key={item.id} className={`block w-full p-4 text-left hover:bg-surface-50 ${!item.readAt ? 'bg-brand-50/50' : ''}`} onClick={async () => { try { await api.readNotification(item.id); setNotificationsOpen(false); if (item.link) navigate(item.link); } catch { showToast('error', 'Não foi possível abrir a notificação. Tente novamente.'); } }}><p className="text-sm font-medium">{item.title}</p><p className="mt-1 text-sm text-surface-600">{item.message}</p><p className="mt-1 text-xs text-surface-600">{new Date(item.createdAt).toLocaleString('pt-BR')}</p></button>)}{!notifications.data.length && <p className="p-6 text-center text-sm text-surface-600">Nenhuma notificação</p>}</div></div>}</div>
           <span className="hidden max-w-40 truncate text-sm text-surface-600 sm:block">{user?.name}</span>
         </header>
 
