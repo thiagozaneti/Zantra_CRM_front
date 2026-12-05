@@ -8,6 +8,7 @@ import { activeNavigation, navigationPageIcon, visibleNavigation } from '../lib/
 import FatCowIcon from './FatCowIcon';
 import ScreenSearch from './ScreenSearch';
 import TextSizeToggle from './TextSizeToggle';
+import UpdateAvailable from './UpdateAvailable';
 import { useToast } from './Toast';
 
 const modulePermissions: Record<string, string> = {
@@ -220,6 +221,7 @@ export default function Layout() {
           <div className="relative mr-2"><button onClick={() => setNotificationsOpen((value) => !value)} className="relative rounded-sm p-2 text-surface-600 hover:bg-surface-100" aria-label={`Notificações${notifications.unread ? `, ${notifications.unread} não lidas` : ''}`} aria-expanded={notificationsOpen}><FatCowIcon name="bell" size={20}/>{notifications.unread > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-500"/>}</button>{notificationsOpen && <div className="absolute right-0 top-11 z-50 w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-sm border bg-white "><div className="flex items-center justify-between border-b px-4 py-3"><p className="text-sm font-semibold">Notificações</p><button className="text-sm text-brand-700" onClick={async () => { try { await api.readAllNotifications(); setNotifications((current: any) => ({ ...current, unread: 0, data: current.data.map((item: any) => ({ ...item, readAt: new Date() })) })); } catch { showToast('error', 'Não foi possível atualizar as notificações. Tente novamente.'); } }}>Marcar como lidas</button></div><div className="max-h-80 divide-y overflow-auto">{notifications.data.map((item: any) => <button key={item.id} className={`block w-full p-4 text-left hover:bg-surface-50 ${!item.readAt ? 'bg-brand-50/50' : ''}`} onClick={async () => { try { await api.readNotification(item.id); setNotificationsOpen(false); if (item.link) navigate(item.link); } catch { showToast('error', 'Não foi possível abrir a notificação. Tente novamente.'); } }}><p className="text-sm font-medium">{item.title}</p><p className="mt-1 text-sm text-surface-600">{item.message}</p><p className="mt-1 text-xs text-surface-600">{new Date(item.createdAt).toLocaleString('pt-BR')}</p></button>)}{!notifications.data.length && <p className="p-6 text-center text-sm text-surface-600">Nenhuma notificação</p>}</div></div>}</div>
           <span className="hidden max-w-40 truncate text-sm text-surface-600 sm:block">{user?.name}</span>
         </header>
+        <UpdateAvailable />
 
         {/* Page content */}
         <main className={location.pathname === '/sales' ? 'work-area flex-1 min-h-0 overflow-hidden bg-white p-2' : 'work-area flex-1 min-h-0 p-4 overflow-y-auto overflow-x-hidden overscroll-contain'}>

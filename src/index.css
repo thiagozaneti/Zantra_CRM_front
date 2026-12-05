@@ -150,6 +150,25 @@ select {
 .large-text .pos-screen .pos-products { max-height: 3.25rem; }
 .large-text .pos-screen .pos-shortcuts { font-size: 0.8125rem; }
 
+.pwa-banner {
+  @apply border-surface-200 text-surface-800;
+}
+
+.pwa-button {
+  @apply border-brand-700 bg-brand-600 text-white enabled:hover:bg-brand-700 disabled:opacity-60;
+}
+
+.pwa-help {
+  @apply border-surface-300 text-surface-700;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pwa-banner { @apply border-surface-600 bg-surface-900 px-3 pb-3 text-white; }
+  .pwa-button { @apply border-blue-300 bg-blue-200 text-slate-900 enabled:hover:bg-blue-100; }
+  .pwa-help { @apply border-slate-500 text-slate-200; }
+  .pwa-banner :focus-visible { outline-color: #93c5fd; }
+}
+
 @media (max-width: 768px) {
   :where(button, a, [role='button']):not(.compact-control) {
     min-height: 44px;

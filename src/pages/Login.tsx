@@ -1,4 +1,5 @@
 import Notice from '../components/Notice';
+import InstallBanner from '../components/InstallBanner';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -63,6 +64,7 @@ export default function Login() {
           </button>
         </form>
 
+        <InstallBanner />
         <div className="mt-6 2xl:mt-8 border-t border-surface-200 pt-4 2xl:pt-6 text-center">
           <p className="text-xs leading-relaxed text-surface-400">O acesso é restrito a usuários autorizados.<br/>© {new Date().getFullYear()} Zantra. Todos os direitos reservados.</p>
         </div>
