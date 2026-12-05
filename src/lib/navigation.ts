@@ -22,8 +22,11 @@ export const navigation: NavigationGroup[] = [
     { path: '/commands', label: 'Comandas', permission: 'commands:view', description: 'Cadastrar e recarregar cartões' },
   ] },
   { id: 'treasury', label: 'Tesouraria', icon: Wallet, color: 'bg-emerald-100 text-emerald-800', pages: [
-    { path: '/treasury', label: 'Início', permission: 'treasury:view', description: 'Acessar a Tesouraria e consultar o bloqueio' },
     { path: '/treasury/cash', label: 'Cofre', permission: 'treasury:cash-view', description: 'Conferir entradas, saídas e saldo do cofre' },
+    { path: '/treasury/statements', label: 'Prestação de contas', permission: 'treasury:statements-view', description: 'Conferir os valores do arrendamento' },
+    { path: '/treasury/receipts', label: 'Recibos', permission: 'treasury:receipts-view', description: 'Emitir, consultar e reimprimir recibos' },
+    { path: '/treasury/meals', label: 'Vale-refeição', permission: 'treasury:meals-view', description: 'Lançar refeições de funcionários' },
+    { path: '/treasury/reports', label: 'Relatórios', permission: 'treasury:meals-view', description: 'Agrupar e imprimir vales-refeição' },
     { path: '/treasury/daily', label: 'Valores diários', permission: 'treasury:daily-view', description: 'Registrar e conferir totais por ponto e bandeira' },
     { path: '/treasury/lock', label: 'Data de bloqueio', permission: 'treasury:lock', description: 'Configurar o bloqueio dos lançamentos' },
   ] },
@@ -37,6 +40,7 @@ export const navigation: NavigationGroup[] = [
     { path: '/audit', label: 'Auditoria', permission: 'audit:view', description: 'Consultar o histórico de operações' },
   ] },
   { id: 'admin', label: 'Administração', icon: Settings, color: 'bg-slate-200 text-slate-800', pages: [
+    { path: '/contacts', label: 'Cadastros compartilhados', permission: 'contacts:view', description: 'Consultar funcionários, fornecedores e arrendatários' },
     { path: '/users', label: 'Usuários', permission: 'users:manage', description: 'Gerenciar acessos e permissões' },
     { path: '/printer', label: 'Impressora', permission: 'printer:view', description: 'Configurar impressoras e estações' },
     { path: '/security', label: 'Segurança', permission: 'security:view', description: 'Gerenciar senha e sessões' },

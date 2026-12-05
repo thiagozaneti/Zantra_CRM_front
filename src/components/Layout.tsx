@@ -9,7 +9,9 @@ import { activeNavigation, visibleNavigation } from '../lib/navigation';
 import { useToast } from './Toast';
 
 const modulePermissions: Record<string, string> = {
-  treasury: 'treasury:view', 'treasury-lock': 'treasury:lock', 'treasury-cash': 'treasury:cash-view', 'treasury-daily': 'treasury:daily-view',
+  'treasury-lock': 'treasury:lock', 'treasury-cash': 'treasury:cash-view', 'treasury-daily': 'treasury:daily-view',
+  'treasury-statements': 'treasury:statements-view', 'treasury-receipts': 'treasury:receipts-view', 'treasury-meals': 'treasury:meals-view',
+  contacts: 'contacts:view',
   dashboard: 'dashboard:view', products: 'products:view', locations: 'locations:view', entries: 'entries:view',
   transfers: 'transfers:view', stock: 'stock:view', consumption: 'consumption:view', reports: 'reports:view',
   users: 'users:manage', audit: 'audit:view', sales: 'sales:view',
@@ -203,7 +205,7 @@ export default function Layout() {
           <span className="hidden max-w-40 truncate text-sm text-surface-600 sm:block">{user?.name}</span>
         </header>
 
-        {activeGroup && activeGroup.id !== 'home' && <div className="shrink-0 border-b border-surface-200 bg-white px-4"><div className="flex min-h-11 items-center gap-4"><span className="hidden shrink-0 text-sm font-semibold text-surface-600 lg:block">{activeGroup.label}</span>{activePages.length > 1 && <nav aria-label={`Páginas de ${activeGroup.label}`} className="flex min-w-0 gap-1 overflow-x-auto">{activePages.map((page) => <NavLink key={page.path} to={page.path} end={page.path === '/treasury'} className={({ isActive }) => `inline-flex items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-semibold ${isActive ? 'border-brand-600 bg-brand-600 text-white shadow-sm' : 'border-surface-300 bg-white text-surface-700 hover:border-brand-400 hover:bg-brand-50'}`}><NavigationIcon path={page.path}/>{page.label}</NavLink>)}</nav>}{activePages.length === 1 && <span className="inline-flex items-center gap-2 py-3 text-sm font-medium text-surface-700"><NavigationIcon path={activePages[0].path}/>{activePages[0].label}</span>}</div></div>}
+        {activeGroup && activeGroup.id !== 'home' && <div className="shrink-0 border-b border-surface-200 bg-white px-4"><div className="flex min-h-11 items-center gap-4"><span className="hidden shrink-0 text-sm font-semibold text-surface-600 lg:block">{activeGroup.label}</span>{activePages.length > 1 && <nav aria-label={`Páginas de ${activeGroup.label}`} className="flex min-w-0 gap-1 overflow-x-auto">{activePages.map((page) => <NavLink key={page.path} to={page.path} className={({ isActive }) => `inline-flex items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-sm font-semibold ${isActive ? 'border-brand-600 bg-brand-600 text-white shadow-sm' : 'border-surface-300 bg-white text-surface-700 hover:border-brand-400 hover:bg-brand-50'}`}><NavigationIcon path={page.path}/>{page.label}</NavLink>)}</nav>}{activePages.length === 1 && <span className="inline-flex items-center gap-2 py-3 text-sm font-medium text-surface-700"><NavigationIcon path={activePages[0].path}/>{activePages[0].label}</span>}</div></div>}
 
         {/* Page content */}
         <main className={location.pathname === '/sales' ? 'flex-1 min-h-0 overflow-hidden p-2' : 'flex-1 min-h-0 p-4 overflow-y-auto overflow-x-hidden overscroll-contain'}>

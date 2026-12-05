@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { activeNavigation, navigation, visibleNavigation } from '../lib/navigation';
 
 describe('Navegação por áreas', () => {
+  it('abre a Tesouraria na primeira funcionalidade permitida, sem aba de início', () => {
+    const pages = (permissions: string[]) => visibleNavigation(permissions).find((group) => group.id === 'treasury')?.pages ?? [];
+    expect(pages(['treasury:view', 'treasury:cash-view', 'treasury:receipts-view']).map((page) => page.path)).toEqual(['/treasury/cash', '/treasury/receipts']);
+    expect(pages(['treasury:view', 'treasury:daily-view', 'treasury:lock'])[0]?.path).toBe('/treasury/daily');
+    expect(pages(['treasury:view', 'treasury:lock'])[0]?.path).toBe('/treasury/lock');
+    expect(pages(['treasury:view'])).toEqual([]);
+  });
   it('mostra apenas páginas autorizadas e mantém o início acessível', () => {
     const groups = visibleNavigation(['sales:view', 'security:view']);
     expect(groups.map((group) => group.id)).toEqual(['home', 'sales', 'admin']);

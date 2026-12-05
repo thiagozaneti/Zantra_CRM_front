@@ -9,9 +9,14 @@ import Login from './pages/Login';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import ErrorBoundary from './components/ErrorBoundary';
-const TreasuryHome = lazy(() => import('./pages/treasury/TreasuryHome'));
+import { visibleNavigation } from './lib/navigation';
+const TreasuryLock = lazy(() => import('./pages/treasury/TreasuryLock'));
 const TreasuryCash = lazy(() => import('./pages/treasury/TreasuryCash'));
 const TreasuryDaily = lazy(() => import('./pages/treasury/TreasuryDaily'));
+const Contacts = lazy(() => import('./pages/Contacts'));
+const TreasuryStatements = lazy(() => import('./pages/treasury/TreasuryStatements'));
+const TreasuryReceipts = lazy(() => import('./pages/treasury/TreasuryReceipts'));
+const TreasuryMeals = lazy(() => import('./pages/treasury/TreasuryMeals'));
 
 const Products = lazy(() => import('./pages/Products'));
 const Locations = lazy(() => import('./pages/Locations'));
@@ -54,6 +59,12 @@ function ProtectedRoute({ module, children }: { module: string; children: React.
   return <>{children}</>;
 }
 
+function TreasuryRedirect() {
+  const { user } = useAuth();
+  const firstPage = visibleNavigation(user?.permissions ?? []).find((group) => group.id === 'treasury')?.pages[0];
+  return <Navigate to={firstPage?.path ?? '/'} replace />;
+}
+
 function AppRoutes() {
   return (
     <Routes>
@@ -76,10 +87,15 @@ function AppRoutes() {
         <Route path="security" element={<ProtectedRoute module="security"><Security /></ProtectedRoute>} />
         <Route path="pending" element={<ProtectedRoute module="pending"><Pending /></ProtectedRoute>} />
         <Route path="closings" element={<ProtectedRoute module="closing"><Closings /></ProtectedRoute>} />
-        <Route path="treasury" element={<ProtectedRoute module="treasury"><TreasuryHome /></ProtectedRoute>} />
+        <Route path="treasury" element={<TreasuryRedirect />} />
+        <Route path="contacts" element={<ProtectedRoute module="contacts"><Contacts /></ProtectedRoute>} />
+        <Route path="treasury/statements" element={<ProtectedRoute module="treasury-statements"><TreasuryStatements /></ProtectedRoute>} />
+        <Route path="treasury/receipts" element={<ProtectedRoute module="treasury-receipts"><TreasuryReceipts /></ProtectedRoute>} />
+        <Route path="treasury/meals" element={<ProtectedRoute module="treasury-meals"><TreasuryMeals key="meals" /></ProtectedRoute>} />
+        <Route path="treasury/reports" element={<ProtectedRoute module="treasury-meals"><TreasuryMeals key="reports" report /></ProtectedRoute>} />
         <Route path="treasury/cash" element={<ProtectedRoute module="treasury-cash"><TreasuryCash /></ProtectedRoute>} />
         <Route path="treasury/daily" element={<ProtectedRoute module="treasury-daily"><TreasuryDaily /></ProtectedRoute>} />
-        <Route path="treasury/lock" element={<ProtectedRoute module="treasury-lock"><TreasuryHome configure /></ProtectedRoute>} />
+        <Route path="treasury/lock" element={<ProtectedRoute module="treasury-lock"><TreasuryLock /></ProtectedRoute>} />
         <Route path="inventories" element={<ProtectedRoute module="inventory"><Inventories /></ProtectedRoute>} />
         <Route path="printer" element={<ProtectedRoute module="printer"><PrinterSettings /></ProtectedRoute>} />
         <Route path="kiosks" element={<ProtectedRoute module="kiosks"><Kiosks /></ProtectedRoute>} />

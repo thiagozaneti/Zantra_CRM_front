@@ -44,7 +44,7 @@ export const currency = (value: string) => Number(value).toLocaleString('pt-BR',
 export const inputMoney = (value: string) => value.trim().replace(',', '.');
 export const isLocked = (date: string, limit?: string | null) => !!limit && date.slice(0, 10) <= limit.slice(0, 10);
 
-export async function downloadTreasuryReport(title: string, period: string, headers: string[], rows: string[][], summary: string[]) {
+export async function downloadTreasuryReport(title: string, period: string, headers: string[], rows: string[][], summary: string[], expenses: string[][] = []) {
   const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
   const doc = new jsPDF({ orientation: 'landscape' });
   doc.setFontSize(16);
@@ -53,5 +53,6 @@ export async function downloadTreasuryReport(title: string, period: string, head
   const lines = [period, ...summary].flatMap((line) => doc.splitTextToSize(line, 265) as string[]);
   doc.text(lines, 14, 24);
   autoTable(doc, { startY: 28 + lines.length * 4, head: [headers], body: rows, styles: { fontSize: 9 } });
+  if (expenses.length) autoTable(doc, { head: [['Despesa', 'Valor']], body: expenses, styles: { fontSize: 9 } });
   doc.save(`${title.toLowerCase().replace(/\s+/g, '-')}.pdf`);
 }

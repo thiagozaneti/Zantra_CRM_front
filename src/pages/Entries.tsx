@@ -6,6 +6,7 @@ import { hasActionPermission } from '../components/Layout';
 import { useAuth } from '../context/AuthContext';
 import { quantityStep } from '../lib/quantity';
 import { Pagination } from '../components/DataControls';
+import SupplierField from '../components/SupplierField';
 
 export default function Entries() {
   const canCreate = hasActionPermission('entries:create');
@@ -21,7 +22,7 @@ export default function Entries() {
   const [showModal, setShowModal] = useState(false);
   const [allocating, setAllocating] = useState<any | null>(null);
   const [allocation, setAllocation] = useState({ destinationId: '', quantity: 0, notes: '' });
-  const [form, setForm] = useState({ locationId: '', productId: '', quantity: 0, unit: 'un', unitCost: null as number | null, supplier: '', invoiceNumber: '', receivedById: '', notes: '' });
+  const [form, setForm] = useState({ locationId: '', productId: '', quantity: 0, unit: 'un', unitCost: null as number | null, supplier: '', supplierId: '', invoiceNumber: '', receivedById: '', notes: '' });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
@@ -78,7 +79,7 @@ export default function Entries() {
   };
 
   const openNew = () => {
-    setForm({ locationId: '', productId: '', quantity: 0, unit: 'un', unitCost: null, supplier: '', invoiceNumber: '', receivedById: '', notes: '' });
+    setForm({ locationId: '', productId: '', quantity: 0, unit: 'un', unitCost: null, supplier: '', supplierId: '', invoiceNumber: '', receivedById: '', notes: '' });
     setShowModal(true); setError('');
   };
 
@@ -248,8 +249,7 @@ export default function Entries() {
               </div>
                 <div><label htmlFor="entry-cost" className="block text-sm font-medium text-surface-700 mb-1.5">Custo unitário</label><input id="entry-cost" type="number" min="0" step="0.0001" value={form.unitCost ?? ''} onChange={(e) => setForm({ ...form, unitCost: e.target.value === '' ? null : Number(e.target.value) })} className="w-full" placeholder="R$ 0,0000"/></div>
               <div>
-                <label htmlFor="entry-supplier" className="block text-sm font-medium text-surface-700 mb-1.5">Fornecedor</label>
-                <input id="entry-supplier" value={form.supplier} onChange={(e) => setForm({ ...form, supplier: e.target.value })} className="w-full" />
+                  <SupplierField id="entry-supplier" value={form.supplier} supplierId={form.supplierId} onChange={(supplier, supplierId) => setForm({ ...form, supplier, supplierId })}/>
               </div>
               <div>
                 <label htmlFor="entry-invoice" className="block text-sm font-medium text-surface-700 mb-1.5">Número da nota fiscal</label>

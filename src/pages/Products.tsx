@@ -6,10 +6,11 @@ import { Plus, Search, Edit2, Trash2, X, Package } from 'lucide-react';
 import { hasActionPermission } from '../components/Layout';
 import { quantityStep } from '../lib/quantity';
 import { Pagination } from '../components/DataControls';
+import SupplierField from '../components/SupplierField';
 
 interface Product {
   id: string; name: string; category: string; unit: string; sku: string;
-  barcode: string; brand: string; supplier: string; salePrice: number | null; supplyFlow: 'CAMARA_FRIA_OBRIGATORIA' | 'DIRETO_BAR_PERMITIDO'; minStock: number;
+  barcode: string; brand: string; supplier: string; supplierId?: string | null; salePrice: number | null; supplyFlow: 'CAMARA_FRIA_OBRIGATORIA' | 'DIRETO_BAR_PERMITIDO'; minStock: number;
   active: boolean; notes: string; createdAt: string;
 }
 
@@ -28,7 +29,7 @@ export default function Products() {
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [form, setForm] = useState({ name: '', category: '', unit: 'un', sku: '', barcode: '', brand: '', supplier: '', salePrice: null as number | null, supplyFlow: 'CAMARA_FRIA_OBRIGATORIA', minStock: 0, notes: '' });
+  const [form, setForm] = useState({ name: '', category: '', unit: 'un', sku: '', barcode: '', brand: '', supplier: '', supplierId: '', salePrice: null as number | null, supplyFlow: 'CAMARA_FRIA_OBRIGATORIA', minStock: 0, notes: '' });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -55,8 +56,8 @@ export default function Products() {
     try { const cats = await api.getCategories(); setCategories(cats); } catch {}
   };
 
-  const openNew = () => { setEditingProduct(null); setForm({ name: '', category: '', unit: 'un', sku: '', barcode: '', brand: '', supplier: '', salePrice: null, supplyFlow: 'CAMARA_FRIA_OBRIGATORIA', minStock: 0, notes: '' }); setShowModal(true); setError(''); };
-  const openEdit = (p: Product) => { setEditingProduct(p); setForm({ name: p.name, category: p.category || '', unit: p.unit, sku: p.sku || '', barcode: p.barcode || '', brand: p.brand || '', supplier: p.supplier || '', salePrice: p.salePrice === null ? null : Number(p.salePrice), supplyFlow: p.supplyFlow || 'CAMARA_FRIA_OBRIGATORIA', minStock: p.minStock, notes: p.notes || '' }); setShowModal(true); setError(''); };
+  const openNew = () => { setEditingProduct(null); setForm({ name: '', category: '', unit: 'un', sku: '', barcode: '', brand: '', supplier: '', supplierId: '', salePrice: null, supplyFlow: 'CAMARA_FRIA_OBRIGATORIA', minStock: 0, notes: '' }); setShowModal(true); setError(''); };
+  const openEdit = (p: Product) => { setEditingProduct(p); setForm({ name: p.name, category: p.category || '', unit: p.unit, sku: p.sku || '', barcode: p.barcode || '', brand: p.brand || '', supplier: p.supplier || '', supplierId: p.supplierId || '', salePrice: p.salePrice === null ? null : Number(p.salePrice), supplyFlow: p.supplyFlow || 'CAMARA_FRIA_OBRIGATORIA', minStock: p.minStock, notes: p.notes || '' }); setShowModal(true); setError(''); };
 
   const handleSave = async () => {
     if (!form.name || !form.unit) { setError('Nome e unidade são obrigatórios'); return; }
@@ -279,8 +280,7 @@ export default function Products() {
                   <input id="product-brand" value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} className="w-full" />
                 </div>
                 <div>
-                  <label htmlFor="product-supplier" className="block text-sm font-medium text-surface-700 mb-1.5">Fornecedor</label>
-                  <input id="product-supplier" value={form.supplier} onChange={(e) => setForm({ ...form, supplier: e.target.value })} className="w-full" />
+                  <SupplierField id="product-supplier" value={form.supplier} supplierId={form.supplierId} onChange={(supplier, supplierId) => setForm({ ...form, supplier, supplierId })}/>
                 </div>
                 <div>
                   <label htmlFor="product-minimum" className="block text-sm font-medium text-surface-700 mb-1.5">Estoque mínimo</label>
