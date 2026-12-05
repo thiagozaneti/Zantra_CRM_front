@@ -14,6 +14,8 @@ describe('Navegação por áreas', () => {
     expect(activeNavigation('/commands')?.id).toBe('sales');
     expect(activeNavigation('/inventories')?.id).toBe('stock');
     expect(activeNavigation('/kiosks')?.id).toBe('club');
-    expect(new Set(navigation.flatMap((group) => group.pages.map((page) => page.path))).size).toBe(18);
+    const paths = navigation.flatMap((group) => group.pages.map((page) => page.path));
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(activeNavigation('/treasury/lock')?.id).toBe('treasury');
   });
 });

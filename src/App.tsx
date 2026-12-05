@@ -9,6 +9,9 @@ import Login from './pages/Login';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import ErrorBoundary from './components/ErrorBoundary';
+const TreasuryHome = lazy(() => import('./pages/treasury/TreasuryHome'));
+const TreasuryCash = lazy(() => import('./pages/treasury/TreasuryCash'));
+const TreasuryDaily = lazy(() => import('./pages/treasury/TreasuryDaily'));
 
 const Products = lazy(() => import('./pages/Products'));
 const Locations = lazy(() => import('./pages/Locations'));
@@ -73,6 +76,10 @@ function AppRoutes() {
         <Route path="security" element={<ProtectedRoute module="security"><Security /></ProtectedRoute>} />
         <Route path="pending" element={<ProtectedRoute module="pending"><Pending /></ProtectedRoute>} />
         <Route path="closings" element={<ProtectedRoute module="closing"><Closings /></ProtectedRoute>} />
+        <Route path="treasury" element={<ProtectedRoute module="treasury"><TreasuryHome /></ProtectedRoute>} />
+        <Route path="treasury/cash" element={<ProtectedRoute module="treasury-cash"><TreasuryCash /></ProtectedRoute>} />
+        <Route path="treasury/daily" element={<ProtectedRoute module="treasury-daily"><TreasuryDaily /></ProtectedRoute>} />
+        <Route path="treasury/lock" element={<ProtectedRoute module="treasury-lock"><TreasuryHome configure /></ProtectedRoute>} />
         <Route path="inventories" element={<ProtectedRoute module="inventory"><Inventories /></ProtectedRoute>} />
         <Route path="printer" element={<ProtectedRoute module="printer"><PrinterSettings /></ProtectedRoute>} />
         <Route path="kiosks" element={<ProtectedRoute module="kiosks"><Kiosks /></ProtectedRoute>} />

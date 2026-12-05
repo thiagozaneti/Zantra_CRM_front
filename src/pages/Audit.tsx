@@ -54,6 +54,13 @@ export default function Audit() {
       case 'ENTRADA': return 'Entrada';
       case 'TRANSFER': return 'Transferência';
       case 'AJUSTE': return 'Ajuste';
+      case 'TESOURARIA_BLOQUEIO': return 'Tesouraria: alteração de bloqueio';
+      case 'TESOURARIA_COFRE_CRIAR': return 'Cofre: inclusão';
+      case 'TESOURARIA_COFRE_EDITAR': return 'Cofre: edição';
+      case 'TESOURARIA_COFRE_CANCELAR': return 'Cofre: cancelamento';
+      case 'TESOURARIA_DIARIO_CRIAR': return 'Valores diários: inclusão';
+      case 'TESOURARIA_DIARIO_EDITAR': return 'Valores diários: edição';
+      case 'TESOURARIA_DIARIO_CANCELAR': return 'Valores diários: cancelamento';
       default: return op;
     }
   };

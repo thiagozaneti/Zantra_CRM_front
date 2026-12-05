@@ -1,4 +1,4 @@
-import { Boxes, ArrowLeftRight, ShoppingCart, TentTree, ClipboardList, Settings, Home, type LucideIcon } from 'lucide-react';
+import { Boxes, ArrowLeftRight, ShoppingCart, TentTree, ClipboardList, Settings, Home, Wallet, type LucideIcon } from 'lucide-react';
 
 export type NavigationPage = { path: string; label: string; permission: string; description: string };
 export type NavigationGroup = { id: string; label: string; icon: LucideIcon; color: string; pages: NavigationPage[] };
@@ -20,6 +20,12 @@ export const navigation: NavigationGroup[] = [
   { id: 'sales', label: 'Vendas e cartões', icon: ShoppingCart, color: 'bg-amber-100 text-amber-800', pages: [
     { path: '/sales', label: 'Frente de vendas', permission: 'sales:view', description: 'Registrar uma venda' },
     { path: '/commands', label: 'Comandas', permission: 'commands:view', description: 'Cadastrar e recarregar cartões' },
+  ] },
+  { id: 'treasury', label: 'Tesouraria', icon: Wallet, color: 'bg-emerald-100 text-emerald-800', pages: [
+    { path: '/treasury', label: 'Início', permission: 'treasury:view', description: 'Acessar a Tesouraria e consultar o bloqueio' },
+    { path: '/treasury/cash', label: 'Cofre', permission: 'treasury:cash-view', description: 'Conferir entradas, saídas e saldo do cofre' },
+    { path: '/treasury/daily', label: 'Valores diários', permission: 'treasury:daily-view', description: 'Registrar e conferir totais por ponto e bandeira' },
+    { path: '/treasury/lock', label: 'Data de bloqueio', permission: 'treasury:lock', description: 'Configurar o bloqueio dos lançamentos' },
   ] },
   { id: 'club', label: 'Clube', icon: TentTree, color: 'bg-emerald-100 text-emerald-800', pages: [
     { path: '/kiosks', label: 'Quiosques e reservas', permission: 'kiosks:view', description: 'Administrar quiosques e reservas' },
