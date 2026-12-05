@@ -151,7 +151,7 @@ export default function Users() {
         ) : users.length === 0 ? (
           <div className="col-span-full text-center py-12 text-surface-400">Nenhum usuário encontrado</div>
         ) : users.map((u, index) => (
-          <div key={u.id} className="card p-5 hover:shadow-md transition-all duration-300 slide-up" style={{ animationDelay: `${index * 0.05}s` }}>
+          <div key={u.id} className="card p-5 transition-all duration-300 " style={{ animationDelay: `${index * 0.05}s` }}>
             <div className="flex items-start justify-between mb-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-surface-200 rounded-full flex items-center justify-center hover:scale-110 transition-transform duration-200">
@@ -164,11 +164,11 @@ export default function Users() {
                 </div>
               </div>
               <div className="flex gap-1">
-                <button onClick={() => openEdit(u)} className="p-1.5 text-surface-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors">
+                <button onClick={() => openEdit(u)} className="p-1.5 text-surface-400 hover:text-brand-600 hover:bg-brand-50 rounded-sm transition-colors">
                   <FatCowIcon name="pencil" size={16} />
                 </button>
                 {u.active && (
-                  <button onClick={() => handleDeactivate(u.id)} className="p-1.5 text-surface-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                  <button onClick={() => handleDeactivate(u.id)} className="p-1.5 text-surface-400 hover:text-red-600 hover:bg-red-50 rounded-sm transition-colors">
                     <FatCowIcon name="bin" size={16} />
                   </button>
                 )}
@@ -188,14 +188,14 @@ export default function Users() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end lg:items-center justify-center z-50 fade-in">
-          <div className="bg-white w-full lg:max-w-4xl lg:rounded-2xl h-[95vh] lg:h-auto lg:max-h-[90vh] overflow-hidden shadow-xl scale-in rounded-t-2xl lg:rounded-2xl flex flex-col">
+        <div className="fixed inset-0 bg-black/40 flex items-end lg:items-center justify-center z-50 ">
+          <div className="bg-white w-full lg:max-w-4xl lg:rounded-sm h-[95vh] lg:h-auto lg:max-h-[90vh] overflow-hidden rounded-t-sm lg:rounded-sm flex flex-col">
             <div className="flex justify-between items-center px-6 py-4 border-b border-surface-200">
               <h2 className="text-lg font-semibold text-surface-900">{editing ? 'Editar Usuário' : 'Novo Usuário'}</h2>
               <button onClick={() => setShowModal(false)} className="text-surface-400 hover:text-surface-600 p-1"><FatCowIcon name="cross" size={20} /></button>
             </div>
             <div className="p-4 lg:p-6 space-y-4 overflow-y-auto flex-1 min-h-0 overscroll-contain">
-              {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">{error}</div>}
+              {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-sm text-sm">{error}</div>}
               <div>
                 <label htmlFor="user-name" className="block text-sm font-medium text-surface-700 mb-1.5">Nome *</label>
                 <input id="user-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full" />
@@ -219,9 +219,9 @@ export default function Users() {
                   {roles.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
                 </select>
               </div>
-              <div><label className="block text-sm font-medium text-surface-700 mb-1.5">Locais de atuação {form.role === 'FRENTE_VENDAS' ? '*' : '(opcional)'}</label><div className="grid sm:grid-cols-2 gap-2 border border-surface-200 rounded-xl p-3 max-h-44 overflow-y-auto">{locations.filter((location) => location.type !== 'NAO_ATRIBUIDO' && (form.role !== 'FRENTE_VENDAS' || location.allowsSale)).map((location) => <label key={location.id} className="flex items-center gap-2 text-sm text-surface-700 cursor-pointer"><input type="checkbox" checked={form.locationIds.includes(location.id)} onChange={(e) => setForm((current) => ({ ...current, locationIds: e.target.checked ? [...current.locationIds, location.id] : current.locationIds.filter((id) => id !== location.id) }))} className="rounded"/><span>{location.name}</span><span className="text-xs text-surface-400">{location.type === 'CAMARA_FRIA' ? 'Câmara fria' : 'Bar/local'}</span></label>)}</div><p className="text-xs text-surface-500 mt-1.5">O usuário poderá operar e visualizar dados dos locais selecionados conforme suas permissões.</p></div>
+              <div><label className="block text-sm font-medium text-surface-700 mb-1.5">Locais de atuação {form.role === 'FRENTE_VENDAS' ? '*' : '(opcional)'}</label><div className="grid sm:grid-cols-2 gap-2 border border-surface-200 rounded-sm p-3 max-h-44 overflow-y-auto">{locations.filter((location) => location.type !== 'NAO_ATRIBUIDO' && (form.role !== 'FRENTE_VENDAS' || location.allowsSale)).map((location) => <label key={location.id} className="flex items-center gap-2 text-sm text-surface-700 cursor-pointer"><input type="checkbox" checked={form.locationIds.includes(location.id)} onChange={(e) => setForm((current) => ({ ...current, locationIds: e.target.checked ? [...current.locationIds, location.id] : current.locationIds.filter((id) => id !== location.id) }))} className="rounded"/><span>{location.name}</span><span className="text-xs text-surface-400">{location.type === 'CAMARA_FRIA' ? 'Câmara fria' : 'Bar/local'}</span></label>)}</div><p className="text-xs text-surface-500 mt-1.5">O usuário poderá operar e visualizar dados dos locais selecionados conforme suas permissões.</p></div>
               {canManagePermissions && <div className="pt-3 border-t border-surface-200"><div className="flex items-center justify-between gap-3 mb-3"><div><h3 className="font-semibold text-surface-900">Permissões por módulo</h3><p className="text-xs text-surface-500 mt-0.5">O perfil preenche uma sugestão; ajuste as ações conforme necessário.</p></div><button type="button" className="text-xs text-brand-600 font-medium" onClick={() => setForm({ ...form, permissions: templates[form.role] || [] })}>Restaurar modelo</button></div>
-                <div className="grid sm:grid-cols-2 gap-3">{permissionModules.map((module) => <div key={module.module} className={`border rounded-xl p-3 ${module.module === 'inventory' ? 'border-blue-200 bg-blue-50/40' : 'border-surface-200'}`}><div className="flex items-center justify-between mb-2"><div><p className="text-sm font-semibold text-surface-800">{module.label}</p>{module.module === 'inventory' && <p className="text-[10px] text-surface-500 mt-0.5">Admin/Gestor abre e aprova; responsável do local realiza a contagem.</p>}</div><span className="text-[10px] text-surface-400">{module.permissions.filter((permission: any) => form.permissions.includes(permission.key)).length}/{module.permissions.length}</span></div><div className="space-y-2">{module.permissions.map((permission: any) => { const restricted = ['inventory:create', 'inventory:approve'].includes(permission.key) && !['ADMINISTRADOR', 'GERENTE'].includes(form.role); return <label key={permission.key} className={`flex items-center gap-2 text-xs ${restricted ? 'text-surface-400 cursor-not-allowed' : 'text-surface-600 cursor-pointer'}`}><input type="checkbox" checked={!restricted && form.permissions.includes(permission.key)} disabled={restricted} onChange={(e) => togglePermission(permission.key, e.target.checked)} className="rounded"/>{permission.label}</label>; })}</div></div>)}</div>
+                <div className="grid sm:grid-cols-2 gap-3">{permissionModules.map((module) => <div key={module.module} className={`border rounded-sm p-3 ${module.module === 'inventory' ? 'border-blue-200 bg-blue-50/40' : 'border-surface-200'}`}><div className="flex items-center justify-between mb-2"><div><p className="text-sm font-semibold text-surface-800">{module.label}</p>{module.module === 'inventory' && <p className="text-[10px] text-surface-500 mt-0.5">Admin/Gestor abre e aprova; responsável do local realiza a contagem.</p>}</div><span className="text-[10px] text-surface-400">{module.permissions.filter((permission: any) => form.permissions.includes(permission.key)).length}/{module.permissions.length}</span></div><div className="space-y-2">{module.permissions.map((permission: any) => { const restricted = ['inventory:create', 'inventory:approve'].includes(permission.key) && !['ADMINISTRADOR', 'GERENTE'].includes(form.role); return <label key={permission.key} className={`flex items-center gap-2 text-xs ${restricted ? 'text-surface-400 cursor-not-allowed' : 'text-surface-600 cursor-pointer'}`}><input type="checkbox" checked={!restricted && form.permissions.includes(permission.key)} disabled={restricted} onChange={(e) => togglePermission(permission.key, e.target.checked)} className="rounded"/>{permission.label}</label>; })}</div></div>)}</div>
               </div>}
             </div>
             <div className="flex gap-3 px-4 lg:px-6 py-4 border-t border-surface-200 bg-surface-50 shrink-0">

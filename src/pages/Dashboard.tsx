@@ -41,24 +41,24 @@ export default function Dashboard({ embedded = false }: { embedded?: boolean }) 
   if (!data) return <div role="alert" className="border border-surface-200 bg-white p-8 text-center text-surface-600">Não foi possível carregar os indicadores. <button className="font-semibold text-brand-600 underline" onClick={loadData}>Tentar novamente</button></div>;
 
   const metrics = [
-    { label: 'Produtos ativos', value: data.totalActiveProducts, detail: `${data.totalProducts} cadastrados`, icon: 'package', bar: 'bg-blue-500' },
-    { label: 'Entradas hoje', value: data.todayMovements.entries, detail: 'recebimentos', icon: 'arrow_down', bar: 'bg-emerald-500' },
-    { label: 'Transferências', value: data.todayMovements.transfers, detail: `${data.pendingTransfers || 0} pendentes`, icon: 'arrow_switch', bar: 'bg-violet-500' },
-    { label: 'Vendas hoje', value: data.todaySales || 0, detail: 'vendas concluídas', icon: 'cart', bar: 'bg-pink-500' },
-    { label: 'Faturamento', value: money(data.todayRevenue), detail: 'resultado de hoje', icon: 'money', bar: 'bg-emerald-600' },
-    { label: 'Estoque baixo', value: data.lowStockItems.length, detail: 'itens em atenção', icon: 'error', bar: 'bg-red-500' },
-    { label: 'Consumo hoje', value: data.management?.consumptionToday?._count || 0, detail: `${data.management?.consumptionToday?._sum?.quantity || 0} em quantidade`, icon: 'cutlery', bar: 'bg-orange-500' },
-    { label: 'Perdas/avarias', value: data.management?.lossesToday?._count || 0, detail: `${data.management?.lossesToday?._sum?.quantity || 0} em quantidade`, icon: 'stop', bar: 'bg-red-700' },
-    { label: 'Valor em estoque', value: money(data.management?.inventoryValue || 0), detail: 'pelo custo médio', icon: 'money', bar: 'bg-cyan-600' },
-    { label: 'Impressão', value: data.printing?.pendingJobs || 0, detail: `${data.printing?.online || 0}/${data.printing?.terminals || 0} Agents online`, icon: 'printer', bar: (data.printing?.failedJobs || 0) > 0 ? 'bg-red-500' : 'bg-brand-500' },
-  ] satisfies { label: string; value: string | number; detail: string; icon: FatCowName; bar: string }[];
+    { label: 'Produtos ativos', value: data.totalActiveProducts, detail: `${data.totalProducts} cadastrados`, icon: 'package' },
+    { label: 'Entradas hoje', value: data.todayMovements.entries, detail: 'recebimentos', icon: 'arrow_down' },
+    { label: 'Transferências', value: data.todayMovements.transfers, detail: `${data.pendingTransfers || 0} pendentes`, icon: 'arrow_switch' },
+    { label: 'Vendas hoje', value: data.todaySales || 0, detail: 'vendas concluídas', icon: 'cart' },
+    { label: 'Faturamento', value: money(data.todayRevenue), detail: 'resultado de hoje', icon: 'money' },
+    { label: 'Estoque baixo', value: data.lowStockItems.length, detail: 'itens em atenção', icon: 'error' },
+    { label: 'Consumo hoje', value: data.management?.consumptionToday?._count || 0, detail: `${data.management?.consumptionToday?._sum?.quantity || 0} em quantidade`, icon: 'cutlery' },
+    { label: 'Perdas/avarias', value: data.management?.lossesToday?._count || 0, detail: `${data.management?.lossesToday?._sum?.quantity || 0} em quantidade`, icon: 'stop' },
+    { label: 'Valor em estoque', value: money(data.management?.inventoryValue || 0), detail: 'pelo custo médio', icon: 'money' },
+    { label: 'Impressão', value: data.printing?.pendingJobs || 0, detail: `${data.printing?.online || 0}/${data.printing?.terminals || 0} Agents online`, icon: 'printer' },
+  ] satisfies { label: string; value: string | number; detail: string; icon: FatCowName }[];
 
   const coldRooms = Object.entries(data.coldRoomStock || {}).map(([name, value]) => ({ label: name.replace('Câmara ', '').substring(0, 12), value: value as number, color: 'bg-blue-500' }));
-  const bars = Object.entries(data.barStock || {}).map(([name, value]) => ({ label: name.replace('Bar ', '').substring(0, 12), value: value as number, color: 'bg-amber-500' }));
-  const skuByLocation = Object.entries(data.management?.stockByLocation || {}).map(([name, value]) => ({ label: name.substring(0, 12), value: value as number, color: 'bg-violet-500' }));
+  const bars = Object.entries(data.barStock || {}).map(([name, value]) => ({ label: name.replace('Bar ', '').substring(0, 12), value: value as number, color: 'bg-slate-500' }));
+  const skuByLocation = Object.entries(data.management?.stockByLocation || {}).map(([name, value]) => ({ label: name.substring(0, 12), value: value as number, color: 'bg-sky-700' }));
 
   return <div className="mx-auto max-w-[1440px] space-y-6 pb-4">
-    {loadError && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Não foi possível atualizar os indicadores. Os dados exibidos podem estar desatualizados.</p>}
+    {loadError && <p role="alert" className="rounded-sm border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Não foi possível atualizar os indicadores. Os dados exibidos podem estar desatualizados.</p>}
     <header className="flex flex-col gap-4 border-b border-surface-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div>
         {embedded ? <h2 className="text-xl font-semibold tracking-tight text-surface-900">Indicadores e atividades recentes</h2> : <h1 className="text-2xl font-semibold tracking-tight text-surface-900">Olá, {user?.name?.split(' ')[0]}</h1>}
@@ -70,9 +70,8 @@ export default function Dashboard({ embedded = false }: { embedded?: boolean }) 
       </div>
     </header>
 
-    <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-      {metrics.map((metric) => <div key={metric.label} className="relative min-w-0 overflow-hidden rounded-lg border border-surface-200 bg-white px-4 py-3.5">
-        <span className={`absolute inset-x-0 top-0 h-0.5 ${metric.bar}`}/>
+    <section className="grid grid-cols-2 gap-px border border-surface-200 bg-surface-200 md:grid-cols-3 xl:grid-cols-5">
+      {metrics.map((metric) => <div key={metric.label} className="min-w-0 bg-white px-4 py-3">
         <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium text-surface-600">{metric.label}</p><FatCowIcon name={metric.icon} size={17}/></div>
         <p className="mt-2 break-words text-xl font-semibold tabular-nums text-surface-900">{metric.value}</p>
         <p className="mt-1 text-xs text-surface-600">{metric.detail}</p>
@@ -102,7 +101,7 @@ export default function Dashboard({ embedded = false }: { embedded?: boolean }) 
           <DashboardStat label="Saldo disponível" value={money(data.commands?.totalBalance || 0)}/>
           <DashboardStat label="Carregado hoje" value={money(data.commands?.rechargesToday?.total || 0)} detail={`${data.commands?.rechargesToday?.count || 0} recarga(s)`}/>
         </div>
-        <BarChart data={(data.commands?.rechargesByDay || []).map((day: any) => ({ label: day.label, value: day.total, color: 'bg-cyan-500' }))}/>
+        <BarChart data={(data.commands?.rechargesByDay || []).map((day: any) => ({ label: day.label, value: day.total, color: 'bg-brand-500' }))}/>
       </Panel>
       <ActivityPanel title="Últimas recargas" icon={'creditcards'} empty="Nenhuma recarga registrada">
         {(data.commands?.recentRecharges || []).map((recharge: any) => <ActivityRow key={recharge.id} title={`Comanda ${recharge.command.cardCode}`} subtitle={`${recharge.user.name} · ${rechargePaymentLabels[recharge.paymentMethod] || 'Pagamento não informado'}`} value={money(recharge.movedValue)} date={dateTime(recharge.createdAt)}/>) }
@@ -138,7 +137,7 @@ export default function Dashboard({ embedded = false }: { embedded?: boolean }) 
 }
 
 function Panel({ title, subtitle, children }: any) {
-  return <div className="rounded-lg border border-surface-200 bg-white p-4 lg:p-5"><div className="mb-4 flex items-baseline justify-between gap-3"><h2 className="text-sm font-semibold text-surface-900">{title}</h2><span className="text-[11px] text-surface-400">{subtitle}</span></div>{children}</div>;
+  return <div className="border-t border-surface-300 bg-white p-4"><div className="mb-4 flex items-baseline justify-between gap-3"><h2 className="text-sm font-semibold text-surface-900">{title}</h2><span className="text-[11px] text-surface-400">{subtitle}</span></div>{children}</div>;
 }
 
 function StockGroup({ title, icon, data }: any) {
@@ -147,7 +146,7 @@ function StockGroup({ title, icon, data }: any) {
 
 function ActivityPanel({ title, icon, empty, children }: any) {
   const items = Array.isArray(children) ? children : children ? [children] : [];
-  return <div className="overflow-hidden rounded-lg border border-surface-200 bg-white"><div className="flex items-center gap-2 border-b border-surface-100 px-4 py-3"><FatCowIcon name={icon} size={15} className="text-surface-500"/><h3 className="text-sm font-semibold text-surface-800">{title}</h3></div><div className="px-4">{items.length ? items : <Empty text={empty}/>}</div></div>;
+  return <div className="overflow-hidden border-y border-surface-200 bg-white"><div className="flex items-center gap-2 border-b border-surface-100 px-4 py-3"><FatCowIcon name={icon} size={15} className="text-surface-500"/><h3 className="text-sm font-semibold text-surface-800">{title}</h3></div><div className="px-4">{items.length ? items : <Empty text={empty}/>}</div></div>;
 }
 
 function ActivityRow({ title, subtitle, value, date, danger = false }: any) {
@@ -155,7 +154,7 @@ function ActivityRow({ title, subtitle, value, date, danger = false }: any) {
 }
 
 function DashboardStat({ label, value, detail }: { label: string; value: string | number; detail?: string }) {
-  return <div className="rounded-lg border border-surface-100 bg-surface-50 px-3 py-2.5"><p className="text-[11px] font-medium text-surface-500">{label}</p><p className="mt-1 truncate text-base font-semibold tabular-nums text-surface-900">{value}</p>{detail && <p className="mt-0.5 text-[10px] text-surface-400">{detail}</p>}</div>;
+  return <div className="border-l border-surface-200 px-3 py-2"><p className="text-[11px] font-medium text-surface-500">{label}</p><p className="mt-1 break-words text-lg font-semibold tabular-nums text-surface-900">{value}</p>{detail && <p className="mt-0.5 text-[10px] text-surface-400">{detail}</p>}</div>;
 }
 
 function Empty({ text }: { text: string }) { return <p className="flex h-24 items-center justify-center text-center text-xs text-surface-400">{text}</p>; }

@@ -245,14 +245,14 @@ export default function Transfers() {
 
       {/* Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end lg:items-center justify-center z-50 fade-in">
-          <div className="bg-white w-full lg:max-w-lg lg:rounded-2xl max-h-[95vh] lg:max-h-[90vh] overflow-hidden shadow-xl scale-in rounded-t-2xl lg:rounded-2xl">
+        <div className="fixed inset-0 bg-black/40 flex items-end lg:items-center justify-center z-50 ">
+          <div className="bg-white w-full lg:max-w-lg lg:rounded-sm max-h-[95vh] lg:max-h-[90vh] overflow-hidden rounded-t-sm lg:rounded-sm">
             <div className="flex justify-between items-center px-6 py-4 border-b border-surface-200">
               <h2 className="text-lg font-semibold text-surface-900">Nova Transferência</h2>
               <button onClick={() => setShowModal(false)} className="text-surface-400 hover:text-surface-600 p-1"><FatCowIcon name="cross" size={20} /></button>
             </div>
             <div className="p-4 lg:p-6 overflow-y-auto max-h-[80vh] lg:max-h-[60vh] space-y-4">
-              {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">{error}</div>}
+              {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-sm text-sm">{error}</div>}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="transfer-origin" className="block text-sm font-medium text-surface-700 mb-1.5">Local de origem *</label>
@@ -277,7 +277,7 @@ export default function Transfers() {
                 </select>
               </div>
               {availableQty !== null && (
-                <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${form.quantity > availableQty ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
+                <div className={`flex items-center gap-2 px-4 py-3 rounded-sm text-sm ${form.quantity > availableQty ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
                   <FatCowIcon name="error" size={16} />
                   Estoque disponível: {availableQty}
                 </div>

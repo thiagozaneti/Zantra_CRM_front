@@ -109,7 +109,7 @@ export default function Products() {
 
   return (
     <div className="space-y-4 lg:space-y-6">
-      {loadError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os produtos. <button className="font-semibold underline" onClick={loadProducts}>Tentar novamente</button></p>}
+      {loadError && <p role="alert" className="rounded-sm border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os produtos. <button className="font-semibold underline" onClick={loadProducts}>Tentar novamente</button></p>}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-xl lg:text-2xl font-bold text-surface-900">Produtos</h1>
@@ -137,11 +137,11 @@ export default function Products() {
           <div className="text-center py-12 text-surface-400">Carregando...</div>
         ) : products.length === 0 ? (
           <div className="text-center py-12 text-surface-600">{loadError ? 'Produtos indisponíveis no momento.' : 'Nenhum produto encontrado para esta busca.'}</div>
-        ) : products.map((p, index) => (
-          <div key={p.id} className="mobile-card fade-in" style={{ animationDelay: `${index * 0.03}s` }}>
+        ) : products.map((p) => (
+          <div key={p.id} className="mobile-card ">
             <div className="flex items-start justify-between mb-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-brand-100 rounded-lg flex items-center justify-center">
+                <div className="w-10 h-10 bg-brand-100 rounded-sm flex items-center justify-center">
                   <FatCowIcon name="package" size={18} className="text-brand-600" />
                 </div>
                 <div>
@@ -160,16 +160,16 @@ export default function Products() {
                 {p.sku && <span className="font-mono text-xs">SKU: {p.sku}</span>}
                 {p.brand && <span>{p.brand}</span>}
               </div>
-              <div className="flex gap-2">
-                {canManage && <button onClick={() => openEdit(p)} className="p-2 text-surface-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg">
-                  <FatCowIcon name="pencil" size={16} />
+              <div className="flex flex-wrap gap-2">
+                {canManage && <button onClick={() => openEdit(p)} className="btn-secondary px-2 py-1">
+                  <FatCowIcon name="pencil" size={16} /> Editar
                 </button>}
                 {canManage && p.active && (
-                  <button aria-label={`Inativar ${p.name}`} title="Inativar" onClick={() => handleDeactivate(p.id)} className="p-2 text-surface-400 hover:text-amber-700 hover:bg-amber-50 rounded-lg">
-                    <FatCowIcon name="bin" size={16} />
+                  <button aria-label={`Inativar ${p.name}`} title="Inativar" onClick={() => handleDeactivate(p.id)} className="btn-secondary px-2 py-1">
+                    <FatCowIcon name="stop" size={16} /> Inativar
                   </button>
                 )}
-                {canDelete && <button aria-label={`Excluir ${p.name}`} title="Excluir produto" onClick={() => handleDelete(p)} className="p-2 text-red-700 hover:bg-red-50 rounded-lg"><FatCowIcon name="bin" size={16}/></button>}
+                {canDelete && <button aria-label={`Excluir ${p.name}`} title="Excluir produto" onClick={() => handleDelete(p)} className="btn-secondary px-2 py-1 text-red-700"><FatCowIcon name="bin" size={16}/> Excluir</button>}
               </div>
             </div>
           </div>
@@ -188,7 +188,7 @@ export default function Products() {
                 <th className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase tracking-wider">SKU</th>
                 <th className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase tracking-wider">Marca</th>
                 <th className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase tracking-wider">Est. Mín</th>
-                <th className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase tracking-wider">Preço</th>
+                <th className="numeric px-4 py-3">Preço</th>
                 <th className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase tracking-wider">Abastecimento</th>
                 <th className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase tracking-wider">Status</th>
                 <th className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase tracking-wider">Ações</th>
@@ -200,10 +200,10 @@ export default function Products() {
               ) : products.length === 0 ? (
                 <tr><td colSpan={10} className="text-center py-12 text-surface-600">{loadError ? 'Produtos indisponíveis no momento.' : 'Nenhum produto encontrado para esta busca.'}</td></tr>
               ) : products.map((p, index) => (
-                <tr key={p.id} className="border-b border-surface-100 hover:bg-surface-50 fade-in" style={{ animationDelay: `${index * 0.03}s` }}>
+                <tr key={p.id} className="border-b border-surface-100 hover:bg-surface-50 " style={{ animationDelay: `${index * 0.03}s` }}>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-brand-100 rounded-lg flex items-center justify-center">
+                      <div className="w-6 h-6 flex items-center justify-center">
                         <FatCowIcon name="package" size={16} className="text-brand-600" />
                       </div>
                       <span className="font-medium text-surface-900">{p.name}</span>
@@ -213,8 +213,8 @@ export default function Products() {
                   <td className="px-4 py-3 text-surface-600">{p.unit}</td>
                   <td className="px-4 py-3 text-surface-600 font-mono text-xs">{p.sku || '-'}</td>
                   <td className="px-4 py-3 text-surface-600">{p.brand || '-'}</td>
-                  <td className="px-4 py-3 text-surface-600">{p.minStock}</td>
-                  <td className="px-4 py-3 font-medium">{p.salePrice === null ? '-' : Number(p.salePrice).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
+                  <td className="numeric px-4 py-3 text-surface-600">{p.minStock}</td>
+                  <td className="numeric px-4 py-3 font-medium">{p.salePrice === null ? '-' : Number(p.salePrice).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</td>
                   <td className="px-4 py-3 text-xs"><span className={p.supplyFlow === 'DIRETO_BAR_PERMITIDO' ? 'text-emerald-700' : 'text-blue-700'}>{p.supplyFlow === 'DIRETO_BAR_PERMITIDO' ? 'Direto ao bar permitido' : 'Câmara obrigatória'}</span></td>
                   <td className="px-4 py-3">
                     <span className={`inline-flex px-2 py-1 rounded-full text-xs font-medium ${p.active ? 'bg-emerald-100 text-emerald-700' : 'bg-surface-100 text-surface-500'}`}>
@@ -222,16 +222,16 @@ export default function Products() {
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex gap-1">
-                      {canManage && <button onClick={() => openEdit(p)} className="p-1.5 text-surface-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors">
-                        <FatCowIcon name="pencil" size={16} />
+                    <div className="flex flex-wrap gap-1">
+                      {canManage && <button onClick={() => openEdit(p)} className="btn-secondary px-2 py-1">
+                        <FatCowIcon name="pencil" size={16} /> Editar
                       </button>}
                       {canManage && p.active && (
-                        <button aria-label={`Inativar ${p.name}`} title="Inativar" onClick={() => handleDeactivate(p.id)} className="p-1.5 text-surface-400 hover:text-amber-700 hover:bg-amber-50 rounded-lg transition-colors">
-                          <FatCowIcon name="bin" size={16} />
+                        <button aria-label={`Inativar ${p.name}`} title="Inativar" onClick={() => handleDeactivate(p.id)} className="btn-secondary px-2 py-1">
+                          <FatCowIcon name="stop" size={16} /> Inativar
                         </button>
                       )}
-                      {canDelete && <button aria-label={`Excluir ${p.name}`} title="Excluir produto" onClick={() => handleDelete(p)} className="p-1.5 text-red-700 hover:bg-red-50 rounded-lg"><FatCowIcon name="bin" size={16}/></button>}
+                      {canDelete && <button aria-label={`Excluir ${p.name}`} title="Excluir produto" onClick={() => handleDelete(p)} className="btn-secondary px-2 py-1 text-red-700"><FatCowIcon name="bin" size={16}/> Excluir</button>}
                     </div>
                   </td>
                 </tr>
@@ -244,14 +244,14 @@ export default function Products() {
       <Pagination {...pagination} onChange={(page) => setPagination((current) => ({ ...current, page }))}/>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end lg:items-center justify-center z-50 fade-in">
-          <div className="bg-white w-full lg:max-w-lg lg:rounded-2xl max-h-[95vh] lg:max-h-[90vh] overflow-hidden shadow-xl scale-in rounded-t-2xl lg:rounded-2xl">
+        <div className="fixed inset-0 bg-black/40 flex items-end lg:items-center justify-center z-50 ">
+          <div className="bg-white w-full lg:max-w-lg lg:rounded-sm max-h-[95vh] lg:max-h-[90vh] overflow-hidden rounded-t-sm lg:rounded-sm">
             <div className="flex justify-between items-center px-6 py-4 border-b border-surface-200">
               <h2 className="text-lg font-semibold text-surface-900">{editingProduct ? 'Editar Produto' : 'Novo Produto'}</h2>
-              <button aria-label="Fechar cadastro de produto" onClick={() => setShowModal(false)} className="text-surface-400 hover:text-surface-600 p-1 hover:rotate-90 transition-transform duration-200"><FatCowIcon name="cross" size={20} /></button>
+              <button aria-label="Fechar cadastro de produto" onClick={() => setShowModal(false)} className="text-surface-400 hover:text-surface-600 p-1 hover:bg-surface-100"><FatCowIcon name="cross" size={20} /></button>
             </div>
             <div className="p-4 lg:p-6 overflow-y-auto max-h-[80vh] lg:max-h-[60vh] space-y-4">
-              {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">{error}</div>}
+              {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-sm text-sm">{error}</div>}
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2">
                   <label htmlFor="product-name" className="block text-sm font-medium text-surface-700 mb-1.5">Nome *</label>

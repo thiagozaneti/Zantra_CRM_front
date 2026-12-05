@@ -94,7 +94,7 @@ export default function Stock() {
 
   return (
     <div className="space-y-6">
-      {loadError && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{loadError} <button className="font-semibold underline" onClick={loadStock}>Tentar novamente</button></div>}
+      {loadError && <div role="alert" className="rounded-sm border border-red-200 bg-red-50 p-4 text-sm text-red-700">{loadError} <button className="font-semibold underline" onClick={loadStock}>Tentar novamente</button></div>}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-surface-900">Estoque</h1>
@@ -163,7 +163,7 @@ export default function Stock() {
                   <button
                     key={l.id}
                     onClick={() => canAdjust && !atDate && !row.product.deletedAt && openAdjust(cell || { product: row.product, location: l, quantity: 0, effectiveMinStock: row.product.minStock })}
-                    className={`p-2 rounded-lg text-left ${
+                    className={`p-2 rounded-sm text-left ${
                       isLow ? 'bg-red-50 border border-red-200' :
                       qty > 0 ? 'bg-surface-50 border border-surface-200' :
                       'bg-surface-50 border border-surface-100'
@@ -190,8 +190,8 @@ export default function Stock() {
                 <th className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase">Produto</th>
                 <th className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase">Categoria</th>
                 {activeLocations.map((l: any) => (
-                  <th key={l.id} className="text-center px-4 py-3 text-surface-600 font-medium text-xs uppercase min-w-[120px]">
-                    <div className="flex items-center justify-center gap-1">
+                  <th key={l.id} className="numeric min-w-[120px] px-4 py-3">
+                    <div className="flex items-center justify-end gap-1">
                       {l.type === 'CAMARA_FRIA' ? <FatCowIcon name="building" size={14} /> : null}
                       {l.name}
                     </div>
@@ -214,13 +214,13 @@ export default function Stock() {
                     const minimum = cell?.effectiveMinStock ?? row.product.minStock;
                     const isLow = minimum > 0 && qty <= minimum;
                     return (
-                      <td key={l.id} className="text-center px-4 py-3">
+                      <td key={l.id} className="numeric px-4 py-3">
                         <button
                           onClick={() => canAdjust && !atDate && !row.product.deletedAt && openAdjust(cell || { product: row.product, location: l, quantity: 0, effectiveMinStock: row.product.minStock })}
-                          className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                          className={`px-3 py-1.5 rounded-sm text-sm font-medium transition-colors ${
                             isLow ? 'bg-red-100 text-red-700 hover:bg-red-200' :
-                            qty > 0 ? 'bg-surface-100 text-surface-900 hover:bg-surface-200' :
-                            'bg-surface-50 text-surface-400 hover:bg-surface-100'
+                            qty > 0 ? 'text-surface-900 hover:bg-surface-200' :
+                            'text-surface-500 hover:bg-surface-100'
                           }`}
                         >
                           {qty}
@@ -238,14 +238,14 @@ export default function Stock() {
 
       {/* Adjust Modal */}
       {showAdjustModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end lg:items-center justify-center z-50 fade-in">
-          <div className="bg-white w-full lg:max-w-md lg:rounded-2xl max-h-[95vh] lg:max-h-[90vh] overflow-hidden shadow-xl scale-in rounded-t-2xl lg:rounded-2xl">
+        <div className="fixed inset-0 bg-black/40 flex items-end lg:items-center justify-center z-50 ">
+          <div className="bg-white w-full lg:max-w-md lg:rounded-sm max-h-[95vh] lg:max-h-[90vh] overflow-hidden rounded-t-sm lg:rounded-sm">
             <div className="flex justify-between items-center px-6 py-4 border-b border-surface-200">
               <h2 className="text-lg font-semibold text-surface-900">Ajustar Estoque</h2>
               <button onClick={() => setShowAdjustModal(false)} className="text-surface-400 hover:text-surface-600 p-1"><FatCowIcon name="cross" size={20} /></button>
             </div>
             <div className="p-4 lg:p-6 space-y-4 overflow-y-auto max-h-[80vh]">
-              {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">{error}</div>}
+              {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-sm text-sm">{error}</div>}
               <div>
                 <label htmlFor="stock-adjust-product" className="block text-sm font-medium text-surface-700 mb-1.5">Produto *</label>
                 <select id="stock-adjust-product" value={adjustForm.productId} onChange={(e) => setAdjustForm({ ...adjustForm, productId: e.target.value })} className="w-full">

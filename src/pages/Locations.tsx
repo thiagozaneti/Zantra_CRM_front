@@ -76,7 +76,7 @@ export default function Locations() {
 
   return (
     <div className="space-y-4 lg:space-y-6">
-      {loadError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os locais. <button className="font-semibold underline" onClick={loadLocations}>Tentar novamente</button></p>}
+      {loadError && <p role="alert" className="rounded-sm border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os locais. <button className="font-semibold underline" onClick={loadLocations}>Tentar novamente</button></p>}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-xl lg:text-2xl font-bold text-surface-900">Locais</h1>
@@ -106,10 +106,10 @@ export default function Locations() {
         ) : locations.length === 0 ? (
           <div className="col-span-full text-center py-12 text-surface-600">{loadError ? 'Locais indisponíveis no momento.' : 'Nenhum local encontrado para esta busca.'}</div>
         ) : locations.map((l, index) => (
-          <div key={l.id} className="card p-4 lg:p-5 hover:shadow-md transition-all duration-300 slide-up" style={{ animationDelay: `${index * 0.05}s` }}>
+          <div key={l.id} className="card p-4 lg:p-5 transition-all duration-300 " style={{ animationDelay: `${index * 0.05}s` }}>
             <div className="flex items-start justify-between mb-3">
               <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${l.type === 'CAMARA_FRIA' ? 'bg-blue-100' : 'bg-purple-100'}`}>
+                <div className={`w-10 h-10 rounded-sm flex items-center justify-center ${l.type === 'CAMARA_FRIA' ? 'bg-blue-100' : 'bg-purple-100'}`}>
                   {l.type === 'CAMARA_FRIA' ? <FatCowIcon name="building" size={20} className="text-blue-600" /> : <FatCowIcon name="shop" size={20} className="text-purple-600" />}
                 </div>
                 <div>
@@ -120,11 +120,11 @@ export default function Locations() {
                 </div>
               </div>
               <div className="flex gap-1">
-                {canManage && <button onClick={() => openEdit(l)} className="p-1.5 text-surface-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors">
+                {canManage && <button onClick={() => openEdit(l)} className="p-1.5 text-surface-400 hover:text-brand-600 hover:bg-brand-50 rounded-sm transition-colors">
                   <FatCowIcon name="pencil" size={16} />
                 </button>}
                 {canManage && l.active && (
-                  <button onClick={() => handleDelete(l.id)} className="p-1.5 text-surface-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                  <button onClick={() => handleDelete(l.id)} className="p-1.5 text-surface-400 hover:text-red-600 hover:bg-red-50 rounded-sm transition-colors">
                     <FatCowIcon name="bin" size={16} />
                   </button>
                 )}
@@ -140,14 +140,14 @@ export default function Locations() {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end lg:items-center justify-center z-50 fade-in">
-          <div className="bg-white w-full lg:max-w-md lg:rounded-2xl max-h-[95vh] lg:max-h-[90vh] overflow-hidden shadow-xl scale-in rounded-t-2xl lg:rounded-2xl">
+        <div className="fixed inset-0 bg-black/40 flex items-end lg:items-center justify-center z-50 ">
+          <div className="bg-white w-full lg:max-w-md lg:rounded-sm max-h-[95vh] lg:max-h-[90vh] overflow-hidden rounded-t-sm lg:rounded-sm">
             <div className="flex justify-between items-center px-6 py-4 border-b border-surface-200">
               <h2 className="text-lg font-semibold text-surface-900">{editing ? 'Editar Local' : 'Novo Local'}</h2>
               <button aria-label="Fechar cadastro de local" onClick={() => setShowModal(false)} className="text-surface-400 hover:text-surface-600 p-1"><FatCowIcon name="cross" size={20} /></button>
             </div>
             <div className="p-4 lg:p-6 space-y-4 overflow-y-auto max-h-[80vh]">
-              {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">{error}</div>}
+              {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-sm text-sm">{error}</div>}
               <div>
                 <label htmlFor="location-name" className="block text-sm font-medium text-surface-700 mb-1.5">Nome *</label>
                 <input id="location-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full" />
@@ -160,7 +160,7 @@ export default function Locations() {
                   <option value="COZINHA">Cozinha</option><option value="ARMAZEM">Almoxarifado</option><option value="PRODUCAO">Produção</option><option value="OUTRO">Outro</option>
                 </select>
               </div>
-              <div className="rounded-xl border border-surface-200 p-4 space-y-3">
+              <div className="rounded-sm border border-surface-200 p-4 space-y-3">
                 <p className="text-sm font-medium text-surface-700">Operações permitidas</p>
                 {[
                   ['acceptsEntry', 'Receber entradas externas'], ['allowsSale', 'Realizar vendas'], ['allowsConsumption', 'Registrar consumo interno'],

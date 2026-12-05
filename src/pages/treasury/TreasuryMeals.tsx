@@ -120,7 +120,7 @@ export default function TreasuryMeals({ report = false }: { report?: boolean }) 
       <ReportPreview key={reportPreview.query} data={reportPreview.data} group={(new URLSearchParams(reportPreview.query).get('group') || 'date') as Group}/>
     </section>}
     {!report && <><ReadState pending={!list.data} error={list.error} onRetry={reload}/>
-      {list.data && <RecordsTable rows={list.data} columns={columns} row={cells} actions={(row) => isLocked(row.date, limit) ? 'Bloqueado' : <>
+      {list.data && <RecordsTable rows={list.data} columns={columns} numericColumns={[3, 4]} row={cells} actions={(row) => isLocked(row.date, limit) ? 'Bloqueado' : <>
         {canWrite && <button className="text-brand-700" disabled={busy || !!form} onClick={() => edit(row)}>Editar</button>}
         {canCancel && <button className="text-red-700" disabled={busy} onClick={() => void run(async () => {
           const reason = await prompt({ title: 'Cancelar vale?', message: 'O registro sai dos totais e fica na auditoria.', label: 'Motivo', minLength: 3, type: 'danger' });
@@ -137,5 +137,5 @@ function ReportPreview({ data, group }: { data: MealReport; group: Group }) {
   const rows = groupedRows(data.data, group);
   const pages = Math.max(1, Math.ceil(rows.length / 25));
   const current = Math.min(page, pages);
-  return <RecordsTable rows={{ data: rows.slice((current - 1) * 25, current * 25), pagination: { page: current, pages, total: data.data.length } }} columns={columns} row={(row) => row} onPage={setPage}/>;
+  return <RecordsTable rows={{ data: rows.slice((current - 1) * 25, current * 25), pagination: { page: current, pages, total: data.data.length } }} columns={columns} numericColumns={[3, 4]} row={(row) => row} onPage={setPage}/>;
 }

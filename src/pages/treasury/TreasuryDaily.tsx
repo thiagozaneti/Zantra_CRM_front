@@ -129,9 +129,9 @@ export default function TreasuryDaily() {
     {result && <>
       <p className="font-semibold">Total dos registros filtrados: {currency(result.totalAmount)}</p>
       <div className="card overflow-x-auto"><table className="w-full min-w-[530px] text-left text-sm">
-        <thead className="bg-surface-100"><tr>{[...headers, 'Ações'].map((name) => <th key={name} scope="col" className="p-3">{name}</th>)}</tr></thead>
+        <thead className="bg-surface-100"><tr>{[...headers, 'Ações'].map((name, index) => <th key={name} scope="col" className={index === 3 ? 'numeric p-3' : 'p-3'}>{name}</th>)}</tr></thead>
         <tbody>{result.data.map((row) => <tr key={row.id} className="border-t">
-          {cells(row).map((value, index) => <td className="p-3" key={index}>{value}</td>)}
+          {cells(row).map((value, index) => <td className={index === 3 ? 'numeric p-3' : 'p-3'} key={index}>{value}</td>)}
           <td className="p-3"><div className="flex gap-3">{isLocked(row.date, limit) ? <span className="text-surface-600">Bloqueado</span> : <>
             {canWrite && <button disabled={busy} className="text-brand-700" onClick={() => edit(row)}>Editar</button>}
             {canCancel && <button disabled={busy} className="text-red-700" onClick={() => void cancel(row.id)}>Cancelar</button>}

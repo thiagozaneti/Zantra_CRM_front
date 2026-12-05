@@ -21,6 +21,11 @@ const reportTypes = [
 ];
 
 const rechargePaymentMethods: Record<string, string> = { PIX: 'PIX', DINHEIRO: 'Dinheiro', CARTAO_DEBITO: 'Cartão de débito', CARTAO_CREDITO: 'Cartão de crédito', CHEQUE: 'Cheque' };
+const numericColumnsByReport: Record<string, number[]> = {
+  entries: [2], transfers: [2], stock: [5, 6], consumption: [4], sales: [5, 6, 7],
+  'product-history': [4, 5, 6], 'employee-movements': [4, 5, 6], adjustments: [4, 5, 6],
+  'command-recharges': [4, 5, 6], 'card-refunds': [4, 5, 6], inventories: [4, 5, 6, 7],
+};
 
 export default function Reports() {
   const canExport = hasActionPermission('reports:export');
@@ -202,6 +207,7 @@ export default function Reports() {
 
     const headers = getHeaders();
     const rows = getRows();
+    const numericColumns = numericColumnsByReport[selectedReport] ?? [];
 
     return (
       <div className="overflow-x-auto">
@@ -209,7 +215,7 @@ export default function Reports() {
           <thead>
             <tr className="border-b border-surface-200 bg-surface-50">
               {headers.map((h, i) => (
-                <th key={i} className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase tracking-wider">{h}</th>
+                <th key={i} scope="col" className={numericColumns.includes(i) ? 'numeric px-4 py-3' : 'px-4 py-3 text-left'}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -217,7 +223,7 @@ export default function Reports() {
             {rows.map((row, i) => (
               <tr key={i} className="border-b border-surface-100 hover:bg-surface-50">
                 {row.map((cell: any, j: number) => (
-                  <td key={j} className="px-4 py-3 text-surface-700">{cell}</td>
+                  <td key={j} className={`px-4 py-3 text-surface-700 ${numericColumns.includes(j) ? 'numeric' : ''}`}>{cell}</td>
                 ))}
               </tr>
             ))}
@@ -242,7 +248,7 @@ export default function Reports() {
             onClick={() => { setSelectedReport(r.id); setData([]); setReportError(''); setHasLoaded(false); }}
             disabled={loading}
             aria-pressed={selectedReport === r.id}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+            className={`px-4 py-2 rounded-sm text-sm font-medium transition-colors ${
               selectedReport === r.id
                 ? 'bg-brand-600 text-white'
                 : 'bg-white text-surface-600 border border-surface-200 hover:bg-surface-50'
@@ -324,7 +330,7 @@ export default function Reports() {
         </div>
       </div>
 
-      {reportError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{reportError}</p>}
+      {reportError && <p role="alert" className="rounded-sm border border-red-200 bg-red-50 p-4 text-sm text-red-700">{reportError}</p>}
       {hasLoaded && !loading && !reportError && <p className="text-sm text-surface-600">Resultado da última consulta. Se alterar os filtros, carregue o relatório novamente.</p>}
       {/* Results */}
       {selectedReport === 'command-recharges' && data.length > 0 && <div className="grid gap-3 sm:grid-cols-2">

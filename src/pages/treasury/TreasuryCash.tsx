@@ -98,14 +98,14 @@ export default function TreasuryCash() {
     {error && <p role="alert" className="text-red-700">{error} <button className="underline" onClick={() => reload((value) => value + 1)}>Tentar novamente</button></p>}
     {!result && !error && <p role="status">Carregando lançamentos...</p>}
     {result && <>
-      <dl className="grid grid-cols-2 gap-2 rounded-lg border bg-white p-4 md:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-2 rounded-sm border bg-white p-4 md:grid-cols-4">
         {monthTotals(result).map(([label, value]) => <div key={label}><dt className="text-sm text-surface-600">{label}</dt><dd className="font-semibold">{currency(value)}</dd></div>)}
       </dl>
       {search && <p className="text-sm text-surface-600">A busca filtra as linhas. Os saldos sempre consideram o mês inteiro.</p>}
       <div className="card overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm">
-        <thead className="bg-surface-100"><tr>{[...headers, 'Ações'].map((name) => <th key={name} scope="col" className="p-3">{name}</th>)}</tr></thead>
+        <thead className="bg-surface-100"><tr>{[...headers, 'Ações'].map((name, index) => <th key={name} scope="col" className={index >= 3 && index <= 5 ? 'numeric p-3' : 'p-3'}>{name}</th>)}</tr></thead>
         <tbody>{result.data.map((row) => <tr key={row.id} className="border-t">
-          {cells(row).map((value, index) => <td className="p-3" key={index}>{value}</td>)}
+          {cells(row).map((value, index) => <td className={index >= 3 ? 'numeric p-3' : 'p-3'} key={index}>{value}</td>)}
           <td className="p-3"><div className="flex gap-3">
             {isLocked(row.date, limit) ? <span className="text-surface-600">Bloqueado</span> : <>
               {canWrite && <button disabled={busy} className="text-brand-700" onClick={() => edit(row)}>Editar</button>}

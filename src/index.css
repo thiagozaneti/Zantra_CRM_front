@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -15,8 +13,8 @@ body {
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 9px;
+  height: 9px;
 }
 
 ::-webkit-scrollbar-track {
@@ -24,25 +22,20 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-surface-300 rounded-full;
+  @apply bg-surface-300;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   @apply bg-surface-400;
 }
 
-input, select, textarea {
-  @apply bg-white border border-surface-200 text-surface-900 rounded-lg px-3 py-2.5 text-sm
-         focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500
-         placeholder-surface-400 transition-all duration-200;
+input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'])), select, textarea {
+  @apply bg-white border border-surface-300 text-surface-900 rounded-sm px-3 py-2 text-sm
+         focus:border-brand-600 placeholder-surface-500;
 }
 
 select {
   @apply bg-white cursor-pointer;
-}
-
-button {
-  @apply transition-all duration-200;
 }
 
 :focus-visible {
@@ -59,85 +52,38 @@ button {
   }
 }
 
-/* Mobile-first touch targets */
-@media (max-width: 768px) {
-  button, a, [role="button"] {
-    min-height: 44px;
-    min-width: 44px;
-  }
-
-  input, select, textarea {
-    @apply text-base py-3;
-    min-height: 44px;
-  }
-
-  /* Better scrolling */
-  body {
-    -webkit-overflow-scrolling: touch;
-  }
-
-  /* Full-width buttons on mobile */
-  .btn-primary, .btn-secondary, .btn-danger {
-    @apply w-full justify-center;
-  }
-}
-
 @layer components {
+  .btn-primary, .btn-secondary, .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-sm border px-3.5 py-2 text-sm font-semibold
+           transition-colors disabled:cursor-not-allowed;
+  }
+
   .btn-primary {
-    @apply bg-brand-600 hover:bg-brand-700 text-white font-medium px-4 py-2.5 rounded-lg
-           shadow-sm shadow-brand-600/20 hover:shadow-md hover:shadow-brand-600/30
-           active:scale-[0.98] transition-all duration-200;
+    @apply border-brand-700 bg-brand-600 text-white enabled:hover:bg-brand-700
+           disabled:border-surface-300 disabled:bg-surface-200 disabled:text-surface-600;
   }
 
   .btn-secondary {
-    @apply bg-white hover:bg-surface-50 text-surface-700 font-medium px-4 py-2.5 rounded-lg
-           border border-surface-200 shadow-sm hover:shadow-md
-           active:scale-[0.98] transition-all duration-200;
+    @apply border-surface-300 bg-white text-surface-900 enabled:hover:bg-surface-100
+           disabled:bg-surface-50 disabled:text-surface-500;
   }
 
   .btn-danger {
-    @apply bg-red-500 hover:bg-red-600 text-white font-medium px-4 py-2.5 rounded-lg
-           shadow-sm shadow-red-500/20 hover:shadow-md hover:shadow-red-500/30
-           active:scale-[0.98] transition-all duration-200;
+    @apply border-red-800 bg-red-700 text-white enabled:hover:bg-red-800
+           disabled:border-surface-300 disabled:bg-surface-200 disabled:text-surface-600;
   }
 
   .card {
-    @apply bg-white rounded-xl border border-surface-200 shadow-sm
-           hover:shadow-md transition-all duration-300;
+    @apply border border-surface-200 bg-white;
   }
 
   .card-header {
-    @apply px-5 py-4 border-b border-surface-100;
+    @apply border-b border-surface-200 bg-surface-100 px-4 py-3;
   }
 
   .card-body {
-    @apply p-5;
+    @apply p-4;
   }
-
-  .fade-in {
-    animation: fadeIn 0.3s ease-out;
-  }
-
-  .slide-up {
-    animation: slideUp 0.3s ease-out;
-  }
-
-  .slide-down {
-    animation: slideDown 0.3s ease-out;
-  }
-
-  .scale-in {
-    animation: scaleIn 0.2s ease-out;
-  }
-
-  .stagger-1 { animation-delay: 0.05s; }
-  .stagger-2 { animation-delay: 0.1s; }
-  .stagger-3 { animation-delay: 0.15s; }
-  .stagger-4 { animation-delay: 0.2s; }
-  .stagger-5 { animation-delay: 0.25s; }
-  .stagger-6 { animation-delay: 0.3s; }
-  .stagger-7 { animation-delay: 0.35s; }
-  .stagger-8 { animation-delay: 0.4s; }
 
   .table-row {
     @apply transition-colors duration-150;
@@ -148,24 +94,37 @@ button {
   }
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.work-area table :where(thead th) {
+  @apply border-b border-surface-300 bg-surface-100 text-sm font-semibold normal-case tracking-normal text-surface-800;
 }
 
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+.work-area table :where(tbody td) {
+  @apply border-b border-surface-200;
 }
 
-@keyframes slideDown {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: translateY(0); }
+.work-area table :where(tbody tr:nth-child(even)) {
+  @apply bg-surface-50;
 }
 
-@keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
+.work-area table :where(tbody tr:hover) {
+  @apply bg-brand-50;
+}
+
+.work-area table .numeric {
+  @apply whitespace-nowrap text-right tabular-nums;
+}
+
+@media (max-width: 768px) {
+  :where(button, a, [role='button']):not(.compact-control) {
+    min-height: 44px;
+  }
+  :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color']), select, textarea) {
+    @apply text-base;
+    min-height: 44px;
+  }
+  .pos-screen :where(button, input, select) {
+    min-height: 36px;
+  }
 }
 
 @keyframes pulse {

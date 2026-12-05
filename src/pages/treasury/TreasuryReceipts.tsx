@@ -90,7 +90,7 @@ export default function TreasuryReceipts() {
         })}>Relatório em PDF</button>
       </FilterBar></form>
       <ReadState pending={!list.data} error={list.error} onRetry={reload}/>
-      {list.data && <RecordsTable rows={list.data} columns={columns} row={recordCells}
+      {list.data && <RecordsTable rows={list.data} columns={columns} numericColumns={[5]} row={recordCells}
         actions={(row) => <button className="text-brand-700" onClick={() => show(row.id)}>Abrir</button>}
         onPage={(page) => { const next = new URLSearchParams(params); next.set('page', String(page)); setParams(next); }}/>}
     </>}

@@ -72,7 +72,7 @@ export default function Audit() {
         <p className="text-surface-500 mt-1 text-sm">Histórico completo de operações do sistema</p>
       </div>
 
-      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error} <button className="font-semibold underline" onClick={loadLogs}>Tentar novamente</button></div>}
+      {error && <div role="alert" className="rounded-sm border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error} <button className="font-semibold underline" onClick={loadLogs}>Tentar novamente</button></div>}
 
       {/* Filters */}
       <div className="card">

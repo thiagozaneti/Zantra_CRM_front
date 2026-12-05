@@ -26,7 +26,7 @@ export default function ScreenSearch({ groups, onClose, onSelect }: {
       ref={dialogRef}
       id="screen-search"
       aria-labelledby="screen-search-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-lg overflow-hidden rounded-xl border border-surface-200 bg-white p-0 text-surface-900 shadow-xl backdrop:bg-black/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg overflow-hidden rounded-sm border border-surface-200 bg-white p-0 text-surface-900 backdrop:bg-black/50"
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
       onKeyDown={(event) => event.stopPropagation()}
@@ -34,7 +34,7 @@ export default function ScreenSearch({ groups, onClose, onSelect }: {
       <div className="flex max-h-[min(36rem,85dvh)] flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-3">
           <h2 id="screen-search-title" className="text-lg font-semibold">Encontrar tela</h2>
-          <button type="button" aria-label="Fechar pesquisa" onClick={onClose} className="rounded-lg p-2 hover:bg-surface-100">
+          <button type="button" aria-label="Fechar pesquisa" onClick={onClose} className="rounded-sm p-2 hover:bg-surface-100">
             <FatCowIcon name="cancel" size={20} />
           </button>
         </div>
@@ -46,7 +46,7 @@ export default function ScreenSearch({ groups, onClose, onSelect }: {
         <ul aria-label="Telas disponíveis" className="min-h-0 divide-y divide-surface-100 overflow-y-auto">
           {results.map((page) => (
             <li key={page.path}>
-              <Link to={page.path} onClick={onSelect} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-brand-50">
+              <Link to={page.path} onClick={onSelect} className="flex items-center gap-3 rounded-sm px-3 py-2 hover:bg-brand-50">
                 <FatCowIcon name={navigationPageIcon(page.path)} size={24} />
                 <span>
                   <span className="block text-sm font-semibold">{page.label}</span>

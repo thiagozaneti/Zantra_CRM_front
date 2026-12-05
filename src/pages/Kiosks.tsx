@@ -78,7 +78,7 @@ function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="flex max-h-[90dvh] w-full max-w-3xl flex-col rounded-xl bg-white shadow-xl"
+        className="flex max-h-[90dvh] w-full max-w-3xl flex-col rounded-sm bg-white "
       >
         <div className="flex items-center justify-between border-b px-5 py-4">
           <h2 className="font-semibold text-lg">{title}</h2>
@@ -142,7 +142,7 @@ function LocationMap({
   return (
     <iframe
       title="Localização do quiosque"
-      className="h-64 w-full rounded-lg border"
+      className="h-64 w-full rounded-sm border"
       loading="lazy"
       src={`https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${latitude},${longitude}`}
     />
@@ -509,7 +509,7 @@ export default function Kiosks() {
         ))}
       </nav>
       {error && !kioskModal && !activityModal ? (
-        <div role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">
+        <div role="alert" className="rounded-sm bg-red-50 p-4 text-red-700">
           {error}
         </div>
       ) : null}
@@ -789,7 +789,7 @@ export default function Kiosks() {
                 <img
                   src={row.imageUrl}
                   alt={row.name}
-                  className="h-32 w-full rounded-lg object-cover"
+                  className="h-32 w-full rounded-sm object-cover"
                 />
               ) : null}
               {canManage ? (
@@ -1023,7 +1023,7 @@ export default function Kiosks() {
               <div className="grid gap-3 sm:grid-cols-2">
                 {editing.photos.map((photo) => (
                   <div
-                    className="rounded-lg border p-3 space-y-2"
+                    className="rounded-sm border p-3 space-y-2"
                     key={photo.id}
                   >
                     <img
@@ -1156,7 +1156,7 @@ export default function Kiosks() {
             ) : (
               <>
                 {agendaRows.map((row) => (
-                  <div className="rounded-lg border p-3 space-y-2" key={row.id}>
+                  <div className="rounded-sm border p-3 space-y-2" key={row.id}>
                     <div className="flex justify-between gap-2">
                       <span>{row.cardMasked}</span>
                       <Badge status={row.status} />

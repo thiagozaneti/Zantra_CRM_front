@@ -160,7 +160,7 @@ export default function TreasuryStatements() {
         <button className="btn-secondary">Buscar</button>
       </FilterBar></form>
       <ReadState pending={!list.data} error={list.error} onRetry={reload}/>
-      {list.data && <RecordsTable rows={list.data} columns={['Nº', 'Arrendatário', 'Período', 'Valor geral', 'Valor a pagar', 'Situação']}
+      {list.data && <RecordsTable rows={list.data} columns={['Nº', 'Arrendatário', 'Período', 'Valor geral', 'Valor a pagar', 'Situação']} numericColumns={[3, 4]}
         row={(row) => [row.number, row.contactName, `${formatDate(row.start)} a ${formatDate(row.end)}`, currency(row.gross), currency(row.net), status(row)]}
         actions={(row) => <button className="text-brand-700" onClick={() => void open(row)} disabled={busy}>Abrir</button>}
         onPage={(page) => { const next = new URLSearchParams(params); next.set('page', String(page)); setParams(next); }}/>}
@@ -169,7 +169,7 @@ export default function TreasuryStatements() {
 }
 
 function Summary({ values, rate }: { values: string[]; rate: string }) {
-  return <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-surface-50 p-3 sm:grid-cols-5">
+  return <dl className="grid grid-cols-2 gap-3 rounded-sm border bg-surface-50 p-3 sm:grid-cols-5">
     {sumLabels.map((label, index) => <div key={label}><dt className="text-sm text-surface-600">{label}{index === 1 && ` (${rate || '0'}%)`}</dt><dd className="font-semibold">{values[index]}</dd></div>)}
   </dl>;
 }

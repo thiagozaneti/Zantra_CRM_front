@@ -59,23 +59,23 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
   return <ConfirmContext.Provider value={{ confirm, prompt }}>
     {children}
-    {dialog && <div className="fixed inset-0 z-[110] flex items-center justify-center bg-surface-900/45 p-4 backdrop-blur-[2px]" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-description" className="w-full max-w-[420px] overflow-hidden rounded-xl border border-surface-200 bg-white shadow-2xl scale-in">
+    {dialog && <div className="fixed inset-0 z-[110] flex items-center justify-center bg-surface-900/45 p-4 " onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-description" className="w-full max-w-[420px] overflow-hidden rounded-sm border border-surface-200 bg-white ">
         <div className="flex items-start gap-3 px-5 pt-5">
-          <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tone === 'danger' ? 'bg-red-50 text-red-600' : tone === 'warning' ? 'bg-amber-50 text-amber-600' : 'bg-brand-50 text-brand-600'}`}><FatCowIcon name={iconByTone[tone]} size={19}/></span>
+          <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-sm ${tone === 'danger' ? 'bg-red-50 text-red-600' : tone === 'warning' ? 'bg-amber-50 text-amber-600' : 'bg-brand-50 text-brand-600'}`}><FatCowIcon name={iconByTone[tone]} size={19}/></span>
           <div className="min-w-0 flex-1"><h2 id="dialog-title" className="text-base font-semibold text-surface-900">{dialog.options.title}</h2><p id="dialog-description" className="mt-1 text-sm leading-relaxed text-surface-600">{dialog.options.message}</p></div>
           <button onClick={close} className="-mr-1 rounded-md p-1.5 text-surface-400 hover:bg-surface-100 hover:text-surface-700" aria-label="Fechar"><FatCowIcon name="cross" size={18}/></button>
         </div>
 
         {dialog.kind === 'prompt' && <div className="px-5 pt-4">
           <label htmlFor="dialog-input" className="mb-1.5 block text-sm font-medium text-surface-700">{dialog.options.label || 'Justificativa'}{dialog.options.required ? ' *' : ''}</label>
-          <textarea id="dialog-input" ref={inputRef} aria-invalid={!!inputError} aria-describedby={inputError ? 'dialog-input-error' : undefined} rows={3} maxLength={500} value={input} onChange={(event) => { setInput(event.target.value); setInputError(''); }} placeholder={dialog.options.placeholder || 'Descreva o motivo...'} className={`w-full resize-none rounded-lg text-sm ${inputError ? 'border-red-300 focus:border-red-400 focus:ring-red-200' : ''}`}/>
+          <textarea id="dialog-input" ref={inputRef} aria-invalid={!!inputError} aria-describedby={inputError ? 'dialog-input-error' : undefined} rows={3} maxLength={500} value={input} onChange={(event) => { setInput(event.target.value); setInputError(''); }} placeholder={dialog.options.placeholder || 'Descreva o motivo...'} className={`w-full resize-none rounded-sm text-sm ${inputError ? 'border-red-300 focus:border-red-400 focus:ring-red-200' : ''}`}/>
           <div className="mt-1 flex justify-between gap-3"><p id="dialog-input-error" role={inputError ? 'alert' : undefined} className="text-sm text-red-700">{inputError}</p><span className="text-xs text-surface-600">{input.length}/500</span></div>
         </div>}
 
         <div className="mt-5 flex justify-end gap-2 border-t border-surface-100 bg-surface-50 px-5 py-3.5">
           <button onClick={close} className="btn-secondary">{dialog.options.cancelText || 'Cancelar'}</button>
-          <button onClick={accept} className={`rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors ${tone === 'danger' ? 'bg-red-600 hover:bg-red-700' : tone === 'warning' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-brand-600 hover:bg-brand-700'}`}>{dialog.options.confirmText || 'Confirmar'}</button>
+          <button onClick={accept} className={`rounded-sm px-4 py-2 text-sm font-medium text-white transition-colors ${tone === 'danger' ? 'bg-red-600 hover:bg-red-700' : tone === 'warning' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-brand-600 hover:bg-brand-700'}`}>{dialog.options.confirmText || 'Confirmar'}</button>
         </div>
       </div>
     </div>}

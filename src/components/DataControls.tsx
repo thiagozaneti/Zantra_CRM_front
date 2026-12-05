@@ -2,7 +2,7 @@ import FatCowIcon from './FatCowIcon';
 import { ReactNode } from 'react';
 
 export function FilterBar({ children, onClear, hasFilters = false }: { children: ReactNode; onClear?: () => void; hasFilters?: boolean }) {
-  return <div className="rounded-lg border border-surface-200 bg-white p-3"><div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">{children}{onClear && <button onClick={onClear} disabled={!hasFilters} className="btn-secondary flex items-center justify-center gap-2 disabled:opacity-40"><FatCowIcon name="filter_clear" size={15}/>Limpar</button>}</div></div>;
+  return <div className="rounded-sm border border-surface-200 bg-white p-3"><div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">{children}{onClear && <button onClick={onClear} disabled={!hasFilters} className="btn-secondary flex items-center justify-center gap-2 disabled:opacity-40"><FatCowIcon name="filter_clear" size={15}/>Limpar</button>}</div></div>;
 }
 
 export function Pagination({ page, pages, total, onChange }: { page: number; pages: number; total?: number; onChange: (page: number) => void }) {

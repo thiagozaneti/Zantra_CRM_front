@@ -68,7 +68,7 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
   };
 
   return (
-    <div role={toast.type === 'error' ? 'alert' : 'status'} className={`pointer-events-auto ${bgColors[toast.type]} flex items-start gap-3 rounded-lg border p-3.5 shadow-lg slide-down`}>
+    <div role={toast.type === 'error' ? 'alert' : 'status'} className={`pointer-events-auto ${bgColors[toast.type]} flex items-start gap-3 rounded-sm border p-3.5 `}>
       <span className="mt-0.5 shrink-0">{icons[toast.type]}</span>
       <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-surface-800">{toastTitles[toast.type]}</p><p className="mt-0.5 break-words text-sm leading-relaxed text-surface-700">{toast.message}</p></div>
       <button onClick={() => onRemove(toast.id)} className="shrink-0 rounded p-1 text-surface-400 hover:bg-black/5 hover:text-surface-700" aria-label="Fechar notificação">
