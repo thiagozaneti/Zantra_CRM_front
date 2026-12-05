@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { Pagination } from '../components/DataControls';
-import { Shield, Filter } from 'lucide-react';
+import FatCowIcon from '../components/FatCowIcon';
 
 export default function Audit() {
   const [logs, setLogs] = useState<any[]>([]);
@@ -78,7 +78,7 @@ export default function Audit() {
       <div className="card">
         <button type="button" aria-expanded={showFilters} className="w-full px-4 py-3 border-b border-surface-200 flex items-center justify-between text-left" onClick={() => setShowFilters(!showFilters)}>
           <div className="flex items-center gap-2 text-sm font-medium text-surface-700">
-            <Filter size={16} />
+            <FatCowIcon name="filter" size={16} />
             Filtros
           </div>
           <span className="text-surface-400">{showFilters ? '▲' : '▼'}</span>

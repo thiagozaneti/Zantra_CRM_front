@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeNavigation, navigation, visibleNavigation } from '../lib/navigation';
+import { activeNavigation, navigation, searchNavigation, visibleNavigation } from '../lib/navigation';
 
 describe('Navegação por áreas', () => {
   it('abre a Tesouraria na primeira funcionalidade permitida, sem aba de início', () => {
@@ -24,5 +24,12 @@ describe('Navegação por áreas', () => {
     const paths = navigation.flatMap((group) => group.pages.map((page) => page.path));
     expect(new Set(paths).size).toBe(paths.length);
     expect(activeNavigation('/treasury/lock')?.id).toBe('treasury');
+  });
+  it('encontra telas sem exigir acentos e não inclui telas sem permissão', () => {
+    const groups = visibleNavigation(['treasury:receipts-view', 'inventory:view']);
+    expect(searchNavigation(groups, 'inventarios').map((page) => page.path)).toEqual(['/inventories']);
+    expect(searchNavigation(groups, '  TESOURARIA ').map((page) => page.path)).toEqual(['/treasury/receipts']);
+    expect(searchNavigation(groups, 'cofre')).toEqual([]);
+    expect(searchNavigation(visibleNavigation([]), '').map((page) => page.path)).toEqual(['/']);
   });
 });

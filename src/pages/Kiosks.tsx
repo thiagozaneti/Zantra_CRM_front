@@ -1,13 +1,5 @@
 import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
-import {
-  CalendarDays,
-  Edit2,
-  MapPin,
-  Plus,
-  RefreshCw,
-  Trash2,
-  X,
-} from "lucide-react";
+import FatCowIcon from '../components/FatCowIcon';
 import {
   clubApi,
   ClubActivity,
@@ -91,7 +83,7 @@ function Modal({
         <div className="flex items-center justify-between border-b px-5 py-4">
           <h2 className="font-semibold text-lg">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Fechar">
-            <X size={20} />
+            <FatCowIcon name="cross" size={20} />
           </button>
         </div>
         <div className="overflow-y-auto p-5">{children}</div>
@@ -477,7 +469,7 @@ export default function Kiosks() {
             className="btn-secondary flex items-center gap-2"
             onClick={reload}
           >
-            <RefreshCw size={16} />
+            <FatCowIcon name="arrow_refresh" size={16} />
             Atualizar
           </button>
           {canManage && tab === "kiosks" ? (
@@ -485,7 +477,7 @@ export default function Kiosks() {
               className="btn-primary flex items-center gap-2"
               onClick={() => openKiosk()}
             >
-              <Plus size={16} />
+              <FatCowIcon name="add" size={16} />
               Novo quiosque
             </button>
           ) : null}
@@ -609,7 +601,7 @@ export default function Kiosks() {
                       />
                     ) : (
                       <div className="flex h-24 items-center justify-center bg-surface-100">
-                        <MapPin className="text-surface-400" />
+                        <FatCowIcon name="map" className="text-surface-400" />
                       </div>
                     )}
                     <div className="space-y-3 p-4">
@@ -632,7 +624,7 @@ export default function Kiosks() {
                             setAgendaDay(today());
                           }}
                         >
-                          <CalendarDays size={14} />
+                          <FatCowIcon name="calendar" size={14} />
                           Agenda / mapa
                         </button>
                         {canManage ? (
@@ -641,7 +633,7 @@ export default function Kiosks() {
                             className="btn-secondary"
                             onClick={() => openKiosk(row)}
                           >
-                            <Edit2 size={15} />
+                            <FatCowIcon name="pencil" size={15} />
                           </button>
                         ) : null}
                       </div>
@@ -1073,7 +1065,7 @@ export default function Kiosks() {
                         className="btn-secondary text-red-600"
                         onClick={() => void removePhoto(photo.id)}
                       >
-                        <Trash2 size={16} />
+                        <FatCowIcon name="bin" size={16} />
                       </button>
                     </div>
                   </div>

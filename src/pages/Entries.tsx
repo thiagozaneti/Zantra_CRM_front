@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { useToast } from '../components/Toast';
-import { Plus, X, Filter, MapPin } from 'lucide-react';
+import FatCowIcon from '../components/FatCowIcon';
 import { hasActionPermission } from '../components/Layout';
 import { useAuth } from '../context/AuthContext';
 import { quantityStep } from '../lib/quantity';
@@ -107,12 +107,12 @@ export default function Entries() {
           <p className="text-surface-500 mt-1 text-sm">{pagination.total} entradas registradas</p>
         </div>
         {canCreate && <button onClick={openNew} className="btn-primary flex items-center gap-2">
-          <Plus size={18} /> Nova Entrada
+          <FatCowIcon name="add" size={18} /> Nova Entrada
         </button>}
       </div>
 
       <section className={`rounded-xl border p-4 ${unassigned.length ? 'border-amber-200 bg-amber-50/60' : 'border-surface-200 bg-white'}`}>
-        <div className="flex items-center gap-2"><MapPin size={18} className={unassigned.length ? 'text-amber-600' : 'text-surface-400'}/><div><h2 className="font-semibold text-surface-900">Itens aguardando destino</h2><p className="text-xs text-surface-500">Entradas recebidas fisicamente, mas ainda não vinculadas a um local operacional.</p></div></div>
+        <div className="flex items-center gap-2"><FatCowIcon name="map" size={18} className={unassigned.length ? 'text-amber-600' : 'text-surface-400'}/><div><h2 className="font-semibold text-surface-900">Itens aguardando destino</h2><p className="text-xs text-surface-500">Entradas recebidas fisicamente, mas ainda não vinculadas a um local operacional.</p></div></div>
         {unassigned.length ? <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{unassigned.map((stock: any) => <div key={stock.id} className="flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white p-3"><div><p className="text-sm font-medium text-surface-900">{productLabel(stock.product)}</p><p className="text-xs text-amber-700">{stock.quantity} {stock.product.unit} sem destino</p></div>{canCreate && !stock.product.deletedAt && <button className="btn-secondary text-xs" onClick={() => { setAllocating(stock); setAllocation({ destinationId: '', quantity: stock.quantity, notes: '' }); setError(''); }}>Destinar</button>}</div>)}</div> : <p className="mt-3 text-sm text-surface-500">Não há itens pendentes de destinação.</p>}
       </section>
 
@@ -120,7 +120,7 @@ export default function Entries() {
       <div className="card">
         <div className="px-4 py-3 border-b border-surface-200 flex items-center justify-between cursor-pointer" onClick={() => setShowFilters(!showFilters)}>
           <div className="flex items-center gap-2 text-sm font-medium text-surface-700">
-            <Filter size={16} />
+            <FatCowIcon name="filter" size={16} />
             Filtros
           </div>
           <span className="text-surface-400">{showFilters ? '▲' : '▼'}</span>
@@ -218,7 +218,7 @@ export default function Entries() {
           <div className="bg-white w-full lg:max-w-lg lg:rounded-2xl max-h-[95vh] lg:max-h-[90vh] overflow-hidden shadow-xl scale-in rounded-t-2xl lg:rounded-2xl">
             <div className="flex justify-between items-center px-6 py-4 border-b border-surface-200">
               <h2 className="text-lg font-semibold text-surface-900">Nova Entrada</h2>
-              <button onClick={() => setShowModal(false)} className="text-surface-400 hover:text-surface-600 p-1"><X size={20} /></button>
+              <button onClick={() => setShowModal(false)} className="text-surface-400 hover:text-surface-600 p-1"><FatCowIcon name="cross" size={20} /></button>
             </div>
             <div className="p-4 lg:p-6 overflow-y-auto max-h-[80vh] lg:max-h-[60vh] space-y-4">
               {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">{error}</div>}
@@ -275,7 +275,7 @@ export default function Entries() {
         </div>
       )}
 
-      {allocating && <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end lg:items-center justify-center z-50"><div className="bg-white w-full lg:max-w-md rounded-t-2xl lg:rounded-2xl shadow-xl"><div className="flex justify-between items-center px-5 py-4 border-b"><div><h2 className="font-semibold">Destinar {allocating.product.name}</h2><p className="text-xs text-surface-500">Saldo disponível: {allocating.quantity} {allocating.product.unit}</p></div><button onClick={() => setAllocating(null)}><X size={20}/></button></div><div className="p-5 space-y-4">{error && <div className="bg-red-50 border border-red-200 text-red-600 p-3 rounded-lg text-sm">{error}</div>}<div><label htmlFor="entries-field-1" className="block text-sm font-medium mb-1.5">Destino *</label><select id="entries-field-1" className="w-full" value={allocation.destinationId} onChange={(e) => setAllocation({ ...allocation, destinationId: e.target.value })}><option value="">Selecione...</option>{locations.filter((location: any) => location.type !== 'NAO_ATRIBUIDO' && location.allowsTransferDestination && (allocating.product.supplyFlow !== 'CAMARA_FRIA_OBRIGATORIA' || location.type === 'CAMARA_FRIA')).map((location: any) => <option key={location.id} value={location.id}>{location.name}</option>)}</select></div><div><label htmlFor="entries-field-2" className="block text-sm font-medium mb-1.5">Quantidade *</label><input id="entries-field-2" className="w-full" type="number" min={quantityStep(allocating.product.unit)} max={allocating.quantity} step={quantityStep(allocating.product.unit)} value={allocation.quantity || ''} onChange={(e) => setAllocation({ ...allocation, quantity: Number(e.target.value) })}/><p className="text-xs text-surface-500 mt-1">Você pode destinar apenas parte do saldo.</p></div><div><label htmlFor="entries-field-3" className="block text-sm font-medium mb-1.5">Observação</label><textarea id="entries-field-3" className="w-full" rows={2} value={allocation.notes} onChange={(e) => setAllocation({ ...allocation, notes: e.target.value })}/></div></div><div className="flex justify-end gap-2 border-t p-4"><button className="btn-secondary" onClick={() => setAllocating(null)}>Cancelar</button><button className="btn-primary" onClick={allocate}>Confirmar destino</button></div></div></div>}
+      {allocating && <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end lg:items-center justify-center z-50"><div className="bg-white w-full lg:max-w-md rounded-t-2xl lg:rounded-2xl shadow-xl"><div className="flex justify-between items-center px-5 py-4 border-b"><div><h2 className="font-semibold">Destinar {allocating.product.name}</h2><p className="text-xs text-surface-500">Saldo disponível: {allocating.quantity} {allocating.product.unit}</p></div><button onClick={() => setAllocating(null)}><FatCowIcon name="cross" size={20}/></button></div><div className="p-5 space-y-4">{error && <div className="bg-red-50 border border-red-200 text-red-600 p-3 rounded-lg text-sm">{error}</div>}<div><label htmlFor="entries-field-1" className="block text-sm font-medium mb-1.5">Destino *</label><select id="entries-field-1" className="w-full" value={allocation.destinationId} onChange={(e) => setAllocation({ ...allocation, destinationId: e.target.value })}><option value="">Selecione...</option>{locations.filter((location: any) => location.type !== 'NAO_ATRIBUIDO' && location.allowsTransferDestination && (allocating.product.supplyFlow !== 'CAMARA_FRIA_OBRIGATORIA' || location.type === 'CAMARA_FRIA')).map((location: any) => <option key={location.id} value={location.id}>{location.name}</option>)}</select></div><div><label htmlFor="entries-field-2" className="block text-sm font-medium mb-1.5">Quantidade *</label><input id="entries-field-2" className="w-full" type="number" min={quantityStep(allocating.product.unit)} max={allocating.quantity} step={quantityStep(allocating.product.unit)} value={allocation.quantity || ''} onChange={(e) => setAllocation({ ...allocation, quantity: Number(e.target.value) })}/><p className="text-xs text-surface-500 mt-1">Você pode destinar apenas parte do saldo.</p></div><div><label htmlFor="entries-field-3" className="block text-sm font-medium mb-1.5">Observação</label><textarea id="entries-field-3" className="w-full" rows={2} value={allocation.notes} onChange={(e) => setAllocation({ ...allocation, notes: e.target.value })}/></div></div><div className="flex justify-end gap-2 border-t p-4"><button className="btn-secondary" onClick={() => setAllocating(null)}>Cancelar</button><button className="btn-primary" onClick={allocate}>Confirmar destino</button></div></div></div>}
     </div>
   );
 }

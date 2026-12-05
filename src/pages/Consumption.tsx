@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, RotateCcw, X } from 'lucide-react';
+import FatCowIcon from '../components/FatCowIcon';
 import { api } from '../lib/api';
 import { useToast } from '../components/Toast';
 import { hasActionPermission } from '../components/Layout';
@@ -80,9 +80,9 @@ export default function Consumption() {
   return <div className="space-y-6">
     <div className="flex items-center justify-between gap-4">
       <div><h1 className="text-2xl font-bold text-surface-900">Consumo Interno</h1><p className="text-surface-500 mt-1">Baixas operacionais de produtos em qualquer local</p></div>
-      {canCreate && <button className="btn-primary flex items-center gap-2" onClick={openNew}><Plus size={18}/> Registrar consumo</button>}
+      {canCreate && <button className="btn-primary flex items-center gap-2" onClick={openNew}><FatCowIcon name="add" size={18}/> Registrar consumo</button>}
     </div>
-    <div className="space-y-3 md:hidden">{rows.map((row) => <div key={row.id} className="rounded-lg border bg-white p-4"><div className="flex justify-between gap-3"><div><p className="font-medium">{productLabel(row.product)}</p><p className="text-xs text-surface-400">{row.location.name} · {typeLabel(row.type || 'NORMAL')}</p></div><p className="font-semibold">{row.quantity} {row.product.unit}</p></div><div className="mt-3 flex items-center justify-between text-xs"><span className={row.reversedAt ? 'text-red-600' : 'text-emerald-600'}>{row.reversedAt ? 'Estornado' : 'Efetivado'}</span><span className="text-surface-400">{new Date(row.createdAt).toLocaleString('pt-BR')}</span>{canReverse && !row.reversedAt && <button onClick={() => reverse(row.id)} className="text-red-600"><RotateCcw size={16}/></button>}</div></div>)}</div>
+    <div className="space-y-3 md:hidden">{rows.map((row) => <div key={row.id} className="rounded-lg border bg-white p-4"><div className="flex justify-between gap-3"><div><p className="font-medium">{productLabel(row.product)}</p><p className="text-xs text-surface-400">{row.location.name} · {typeLabel(row.type || 'NORMAL')}</p></div><p className="font-semibold">{row.quantity} {row.product.unit}</p></div><div className="mt-3 flex items-center justify-between text-xs"><span className={row.reversedAt ? 'text-red-600' : 'text-emerald-600'}>{row.reversedAt ? 'Estornado' : 'Efetivado'}</span><span className="text-surface-400">{new Date(row.createdAt).toLocaleString('pt-BR')}</span>{canReverse && !row.reversedAt && <button onClick={() => reverse(row.id)} className="text-red-600"><FatCowIcon name="arrow_undo" size={16}/></button>}</div></div>)}</div>
     <div className="card hidden overflow-x-auto md:block"><table className="w-full text-sm"><thead><tr className="border-b bg-surface-50">
       {['Data','Local','Tipo','Produto','Quantidade','Responsável','Motivo','Situação',''].map((title) => <th key={title} className="text-left px-4 py-3 text-xs uppercase text-surface-600">{title}</th>)}
     </tr></thead><tbody>{rows.map((row) => <tr key={row.id} className="border-b border-surface-100">
@@ -91,10 +91,10 @@ export default function Consumption() {
       <td className="px-4 py-3 font-medium">{productLabel(row.product)}</td><td className="px-4 py-3">{row.quantity} {row.product.unit}</td>
       <td className="px-4 py-3">{row.registeredBy.name}</td><td className="px-4 py-3">{row.reason || '-'}</td>
       <td className="px-4 py-3">{row.reversedAt ? <span className="text-red-600">Estornado</span> : <span className="text-emerald-600">Efetivado</span>}</td>
-      <td className="px-4 py-3">{canReverse && !row.reversedAt && <button title="Estornar" onClick={() => reverse(row.id)} className="text-red-600"><RotateCcw size={16}/></button>}</td>
+      <td className="px-4 py-3">{canReverse && !row.reversedAt && <button title="Estornar" onClick={() => reverse(row.id)} className="text-red-600"><FatCowIcon name="arrow_undo" size={16}/></button>}</td>
     </tr>)}</tbody></table>{!rows.length && <p className="p-8 text-center text-surface-400">Nenhum consumo interno registrado</p>}</div>
     {showModal && <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50"><div className="bg-white rounded-2xl w-full max-w-md shadow-xl">
-      <div className="flex justify-between px-6 py-4 border-b"><h2 className="font-semibold">Registrar consumo interno</h2><button onClick={() => setShowModal(false)}><X size={20}/></button></div>
+      <div className="flex justify-between px-6 py-4 border-b"><h2 className="font-semibold">Registrar consumo interno</h2><button onClick={() => setShowModal(false)}><FatCowIcon name="cross" size={20}/></button></div>
       <div className="p-6 space-y-4">{error && <div className="text-red-600 bg-red-50 p-3 rounded-lg">{error}</div>}
         <div><label htmlFor="consumption-location" className="block text-sm mb-1">Local de consumo *</label><select id="consumption-location" className="w-full" value={form.locationId} onChange={(e) => { const locationId = e.target.value; setForm({...form, locationId, productId: '', quantity: 0}); setError(''); loadAvailableProducts(locationId); }}><option value="">Selecione...</option>{locations.map((location) => <option key={location.id} value={location.id}>{location.name}</option>)}</select></div>
         <div><label htmlFor="consumption-type" className="block text-sm mb-1">Finalidade do consumo *</label><select id="consumption-type" className="w-full" value={form.type} onChange={(e) => setForm({...form, type: e.target.value})}>{consumptionTypes.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select></div>

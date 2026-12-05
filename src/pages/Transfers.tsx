@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { useToast } from '../components/Toast';
-import { Plus, X, Filter, AlertTriangle } from 'lucide-react';
+import FatCowIcon from '../components/FatCowIcon';
 import { hasActionPermission } from '../components/Layout';
 import { quantityStep } from '../lib/quantity';
 import { useConfirm } from '../components/ConfirmDialog';
@@ -136,7 +136,7 @@ export default function Transfers() {
           <p className="text-surface-500 mt-1">{pagination.total} transferências registradas</p>
         </div>
         {canCreate && <button onClick={openNew} className="btn-primary flex items-center gap-2">
-          <Plus size={18} /> Nova Transferência
+          <FatCowIcon name="add" size={18} /> Nova Transferência
         </button>}
       </div>
 
@@ -144,7 +144,7 @@ export default function Transfers() {
       <div className="card">
         <div className="px-4 py-3 border-b border-surface-200 flex items-center justify-between cursor-pointer" onClick={() => setShowFilters(!showFilters)}>
           <div className="flex items-center gap-2 text-sm font-medium text-surface-700">
-            <Filter size={16} />
+            <FatCowIcon name="filter" size={16} />
             Filtros
           </div>
           <span className="text-surface-400">{showFilters ? '▲' : '▼'}</span>
@@ -249,7 +249,7 @@ export default function Transfers() {
           <div className="bg-white w-full lg:max-w-lg lg:rounded-2xl max-h-[95vh] lg:max-h-[90vh] overflow-hidden shadow-xl scale-in rounded-t-2xl lg:rounded-2xl">
             <div className="flex justify-between items-center px-6 py-4 border-b border-surface-200">
               <h2 className="text-lg font-semibold text-surface-900">Nova Transferência</h2>
-              <button onClick={() => setShowModal(false)} className="text-surface-400 hover:text-surface-600 p-1"><X size={20} /></button>
+              <button onClick={() => setShowModal(false)} className="text-surface-400 hover:text-surface-600 p-1"><FatCowIcon name="cross" size={20} /></button>
             </div>
             <div className="p-4 lg:p-6 overflow-y-auto max-h-[80vh] lg:max-h-[60vh] space-y-4">
               {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">{error}</div>}
@@ -278,7 +278,7 @@ export default function Transfers() {
               </div>
               {availableQty !== null && (
                 <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${form.quantity > availableQty ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}`}>
-                  <AlertTriangle size={16} />
+                  <FatCowIcon name="error" size={16} />
                   Estoque disponível: {availableQty}
                 </div>
               )}

@@ -4,6 +4,7 @@ export type NavigationPage = { path: string; label: string; permission: string; 
 export type NavigationGroup = { id: string; label: string; icon: FatCowName; color: string; pages: NavigationPage[] };
 
 const pageIcons: Partial<Record<string, FatCowName>> = {
+  '/': 'house',
   '/stock': 'box', '/products': 'package', '/inventories': 'application_view_list', '/locations': 'map',
   '/entries': 'arrow_in', '/transfers': 'arrow_switch', '/supplies': 'lorry', '/consumption': 'basket',
   '/sales': 'cart', '/commands': 'creditcards', '/kiosks': 'umbrella', '/pending': 'text_list_bullets',
@@ -62,6 +63,16 @@ export const navigation: NavigationGroup[] = [
 export function visibleNavigation(permissions: string[]): NavigationGroup[] {
   return navigation.map((group) => ({ ...group, pages: group.pages.filter((page) => permissions.includes(page.permission) || (page.path === '/commands' && permissions.includes('card-refunds:view'))) }))
     .filter((group) => group.id === 'home' || group.pages.length > 0);
+}
+
+export function searchNavigation(groups: NavigationGroup[], query: string) {
+  const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+  const term = normalize(query);
+  const pages = groups.flatMap((group) => {
+    if (group.id === 'home') return [{ path: '/', label: group.label, description: 'Página inicial', area: '' }];
+    return group.pages.map((page) => ({ ...page, area: group.label }));
+  });
+  return pages.filter((page) => normalize(`${page.label} ${page.description} ${page.area}`).includes(term));
 }
 
 export function activeNavigation(pathname: string): NavigationGroup | undefined {

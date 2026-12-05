@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { useToast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmDialog';
-import { Plus, Search, Edit2, Trash2, X, Package } from 'lucide-react';
+import FatCowIcon from '../components/FatCowIcon';
 import { hasActionPermission } from '../components/Layout';
 import { quantityStep } from '../lib/quantity';
 import { Pagination } from '../components/DataControls';
@@ -116,13 +116,13 @@ export default function Products() {
           <p className="text-surface-500 mt-1 text-sm">{pagination.total} produtos cadastrados</p>
         </div>
         {canManage && <button onClick={openNew} className="btn-primary flex items-center gap-2">
-          <Plus size={18} /> Novo Produto
+          <FatCowIcon name="add" size={18} /> Novo Produto
         </button>}
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" size={18} />
+          <FatCowIcon name="magnifier" className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" size={18} />
           <input aria-label="Buscar produto" placeholder="Buscar produto..." value={search} onChange={(e) => { setSearch(e.target.value); setPagination(p => ({ ...p, page: 1 })); }} className="w-full pl-10" />
         </div>
         <select aria-label="Filtrar por categoria" value={category} onChange={(e) => { setCategory(e.target.value); setPagination(p => ({ ...p, page: 1 })); }} className="w-full sm:w-48">
@@ -142,7 +142,7 @@ export default function Products() {
             <div className="flex items-start justify-between mb-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-brand-100 rounded-lg flex items-center justify-center">
-                  <Package size={18} className="text-brand-600" />
+                  <FatCowIcon name="package" size={18} className="text-brand-600" />
                 </div>
                 <div>
                   <h3 className="font-medium text-surface-900">{p.name}</h3>
@@ -162,14 +162,14 @@ export default function Products() {
               </div>
               <div className="flex gap-2">
                 {canManage && <button onClick={() => openEdit(p)} className="p-2 text-surface-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg">
-                  <Edit2 size={16} />
+                  <FatCowIcon name="pencil" size={16} />
                 </button>}
                 {canManage && p.active && (
                   <button aria-label={`Inativar ${p.name}`} title="Inativar" onClick={() => handleDeactivate(p.id)} className="p-2 text-surface-400 hover:text-amber-700 hover:bg-amber-50 rounded-lg">
-                    <Trash2 size={16} />
+                    <FatCowIcon name="bin" size={16} />
                   </button>
                 )}
-                {canDelete && <button aria-label={`Excluir ${p.name}`} title="Excluir produto" onClick={() => handleDelete(p)} className="p-2 text-red-700 hover:bg-red-50 rounded-lg"><Trash2 size={16}/></button>}
+                {canDelete && <button aria-label={`Excluir ${p.name}`} title="Excluir produto" onClick={() => handleDelete(p)} className="p-2 text-red-700 hover:bg-red-50 rounded-lg"><FatCowIcon name="bin" size={16}/></button>}
               </div>
             </div>
           </div>
@@ -204,7 +204,7 @@ export default function Products() {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 bg-brand-100 rounded-lg flex items-center justify-center">
-                        <Package size={16} className="text-brand-600" />
+                        <FatCowIcon name="package" size={16} className="text-brand-600" />
                       </div>
                       <span className="font-medium text-surface-900">{p.name}</span>
                     </div>
@@ -224,14 +224,14 @@ export default function Products() {
                   <td className="px-4 py-3">
                     <div className="flex gap-1">
                       {canManage && <button onClick={() => openEdit(p)} className="p-1.5 text-surface-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors">
-                        <Edit2 size={16} />
+                        <FatCowIcon name="pencil" size={16} />
                       </button>}
                       {canManage && p.active && (
                         <button aria-label={`Inativar ${p.name}`} title="Inativar" onClick={() => handleDeactivate(p.id)} className="p-1.5 text-surface-400 hover:text-amber-700 hover:bg-amber-50 rounded-lg transition-colors">
-                          <Trash2 size={16} />
+                          <FatCowIcon name="bin" size={16} />
                         </button>
                       )}
-                      {canDelete && <button aria-label={`Excluir ${p.name}`} title="Excluir produto" onClick={() => handleDelete(p)} className="p-1.5 text-red-700 hover:bg-red-50 rounded-lg"><Trash2 size={16}/></button>}
+                      {canDelete && <button aria-label={`Excluir ${p.name}`} title="Excluir produto" onClick={() => handleDelete(p)} className="p-1.5 text-red-700 hover:bg-red-50 rounded-lg"><FatCowIcon name="bin" size={16}/></button>}
                     </div>
                   </td>
                 </tr>
@@ -248,7 +248,7 @@ export default function Products() {
           <div className="bg-white w-full lg:max-w-lg lg:rounded-2xl max-h-[95vh] lg:max-h-[90vh] overflow-hidden shadow-xl scale-in rounded-t-2xl lg:rounded-2xl">
             <div className="flex justify-between items-center px-6 py-4 border-b border-surface-200">
               <h2 className="text-lg font-semibold text-surface-900">{editingProduct ? 'Editar Produto' : 'Novo Produto'}</h2>
-              <button aria-label="Fechar cadastro de produto" onClick={() => setShowModal(false)} className="text-surface-400 hover:text-surface-600 p-1 hover:rotate-90 transition-transform duration-200"><X size={20} /></button>
+              <button aria-label="Fechar cadastro de produto" onClick={() => setShowModal(false)} className="text-surface-400 hover:text-surface-600 p-1 hover:rotate-90 transition-transform duration-200"><FatCowIcon name="cross" size={20} /></button>
             </div>
             <div className="p-4 lg:p-6 overflow-y-auto max-h-[80vh] lg:max-h-[60vh] space-y-4">
               {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">{error}</div>}

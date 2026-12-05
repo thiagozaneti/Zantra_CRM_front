@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import FatCowIcon from '../components/FatCowIcon';
 import rioDasPedrasLogo from '../images/LOGO-ACQUA-PARK-TOPO-SITE-300X300-1.png';
 
 export default function Login() {
@@ -42,7 +42,7 @@ export default function Login() {
           <div>
             <label htmlFor="identifier" className="mb-2 block text-sm font-medium text-surface-700">E-mail ou usuário</label>
             <div className="relative">
-              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-400" size={18}/>
+              <FatCowIcon name="email" className="absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-400" size={18}/>
               <input id="identifier" type="text" autoComplete="username" autoCapitalize="none" autoFocus value={identifier} onChange={(event) => setIdentifier(event.target.value)} className="w-full rounded-xl border-surface-200 py-3 pl-11 pr-4" placeholder="Digite seu e-mail ou usuário" required/>
             </div>
           </div>
@@ -50,9 +50,9 @@ export default function Login() {
           <div>
             <label htmlFor="password" className="mb-2 block text-sm font-medium text-surface-700">Senha</label>
             <div className="relative">
-              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-400" size={18}/>
+              <FatCowIcon name="lock" className="absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-400" size={18}/>
               <input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="w-full rounded-xl border-surface-200 py-3 pl-11 pr-12" placeholder="Digite sua senha" required/>
-              <button type="button" onClick={() => setShowPassword((current) => !current)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-surface-400 hover:bg-surface-100 hover:text-surface-700" aria-label={showPassword ? 'Ocultar senha' : 'Exibir senha'}>{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</button>
+              <button type="button" onClick={() => setShowPassword((current) => !current)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-surface-400 hover:bg-surface-100 hover:text-surface-700" aria-label={showPassword ? 'Ocultar senha' : 'Exibir senha'}>{showPassword ? <FatCowIcon name="eye_close" size={18}/> : <FatCowIcon name="eye" size={18}/>}</button>
             </div>
           </div>
 

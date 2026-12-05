@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { useToast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmDialog';
-import { Plus, Search, Edit2, Trash2, X } from 'lucide-react';
+import FatCowIcon from '../components/FatCowIcon';
 import { hasActionPermission } from '../components/Layout';
 
 const roles = [
@@ -136,12 +136,12 @@ export default function Users() {
           <p className="text-surface-500 mt-1">{users.length} usuários cadastrados</p>
         </div>
         <button onClick={openNew} className="btn-primary flex items-center gap-2">
-          <Plus size={18} /> Novo Usuário
+          <FatCowIcon name="add" size={18} /> Novo Usuário
         </button>
       </div>
 
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" size={18} />
+        <FatCowIcon name="magnifier" className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" size={18} />
         <input placeholder="Buscar usuário..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full pl-10" />
       </div>
 
@@ -165,11 +165,11 @@ export default function Users() {
               </div>
               <div className="flex gap-1">
                 <button onClick={() => openEdit(u)} className="p-1.5 text-surface-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition-colors">
-                  <Edit2 size={16} />
+                  <FatCowIcon name="pencil" size={16} />
                 </button>
                 {u.active && (
                   <button onClick={() => handleDeactivate(u.id)} className="p-1.5 text-surface-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
-                    <Trash2 size={16} />
+                    <FatCowIcon name="bin" size={16} />
                   </button>
                 )}
               </div>
@@ -192,7 +192,7 @@ export default function Users() {
           <div className="bg-white w-full lg:max-w-4xl lg:rounded-2xl h-[95vh] lg:h-auto lg:max-h-[90vh] overflow-hidden shadow-xl scale-in rounded-t-2xl lg:rounded-2xl flex flex-col">
             <div className="flex justify-between items-center px-6 py-4 border-b border-surface-200">
               <h2 className="text-lg font-semibold text-surface-900">{editing ? 'Editar Usuário' : 'Novo Usuário'}</h2>
-              <button onClick={() => setShowModal(false)} className="text-surface-400 hover:text-surface-600 p-1"><X size={20} /></button>
+              <button onClick={() => setShowModal(false)} className="text-surface-400 hover:text-surface-600 p-1"><FatCowIcon name="cross" size={20} /></button>
             </div>
             <div className="p-4 lg:p-6 space-y-4 overflow-y-auto flex-1 min-h-0 overscroll-contain">
               {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">{error}</div>}

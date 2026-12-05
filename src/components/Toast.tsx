@@ -1,5 +1,5 @@
 import { useState, useEffect, createContext, useContext, ReactNode, useCallback } from 'react';
-import { CheckCircle, XCircle, AlertTriangle, Info, X } from 'lucide-react';
+import FatCowIcon from './FatCowIcon';
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
 
@@ -54,10 +54,10 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
   }, [toast.id, onRemove]);
 
   const icons = {
-    success: <CheckCircle size={20} className="text-emerald-500" />,
-    error: <XCircle size={20} className="text-red-500" />,
-    warning: <AlertTriangle size={20} className="text-amber-500" />,
-    info: <Info size={20} className="text-brand-500" />,
+    success: <FatCowIcon name="tick_button" size={20} className="text-emerald-500" />,
+    error: <FatCowIcon name="cancel" size={20} className="text-red-500" />,
+    warning: <FatCowIcon name="error" size={20} className="text-amber-500" />,
+    info: <FatCowIcon name="information" size={20} className="text-brand-500" />,
   };
 
   const bgColors = {
@@ -72,7 +72,7 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
       <span className="mt-0.5 shrink-0">{icons[toast.type]}</span>
       <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-surface-800">{toastTitles[toast.type]}</p><p className="mt-0.5 break-words text-sm leading-relaxed text-surface-700">{toast.message}</p></div>
       <button onClick={() => onRemove(toast.id)} className="shrink-0 rounded p-1 text-surface-400 hover:bg-black/5 hover:text-surface-700" aria-label="Fechar notificação">
-        <X size={16} />
+        <FatCowIcon name="cross" size={16} />
       </button>
     </div>
   );

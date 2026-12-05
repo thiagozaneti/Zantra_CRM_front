@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { useToast } from '../components/Toast';
-import { Settings, X, AlertTriangle, Warehouse } from 'lucide-react';
+import FatCowIcon from '../components/FatCowIcon';
 import { hasActionPermission } from '../components/Layout';
 import { quantityStep } from '../lib/quantity';
 
@@ -101,7 +101,7 @@ export default function Stock() {
           <p className="text-surface-500 mt-1">Visualização em matriz por produto e local</p>
         </div>
         {canAdjust && !atDate && <button onClick={() => openAdjust()} className="btn-primary flex items-center gap-2">
-          <Settings size={18} /> Ajustar Estoque
+          <FatCowIcon name="cog" size={18} /> Ajustar Estoque
         </button>}
       </div>
 
@@ -192,7 +192,7 @@ export default function Stock() {
                 {activeLocations.map((l: any) => (
                   <th key={l.id} className="text-center px-4 py-3 text-surface-600 font-medium text-xs uppercase min-w-[120px]">
                     <div className="flex items-center justify-center gap-1">
-                      {l.type === 'CAMARA_FRIA' ? <Warehouse size={14} /> : null}
+                      {l.type === 'CAMARA_FRIA' ? <FatCowIcon name="building" size={14} /> : null}
                       {l.name}
                     </div>
                   </th>
@@ -224,7 +224,7 @@ export default function Stock() {
                           }`}
                         >
                           {qty}
-                          {isLow && <AlertTriangle size={12} className="inline ml-1" />}
+                          {isLow && <FatCowIcon name="error" size={12} className="inline ml-1" />}
                         </button>
                       </td>
                     );
@@ -242,7 +242,7 @@ export default function Stock() {
           <div className="bg-white w-full lg:max-w-md lg:rounded-2xl max-h-[95vh] lg:max-h-[90vh] overflow-hidden shadow-xl scale-in rounded-t-2xl lg:rounded-2xl">
             <div className="flex justify-between items-center px-6 py-4 border-b border-surface-200">
               <h2 className="text-lg font-semibold text-surface-900">Ajustar Estoque</h2>
-              <button onClick={() => setShowAdjustModal(false)} className="text-surface-400 hover:text-surface-600 p-1"><X size={20} /></button>
+              <button onClick={() => setShowAdjustModal(false)} className="text-surface-400 hover:text-surface-600 p-1"><FatCowIcon name="cross" size={20} /></button>
             </div>
             <div className="p-4 lg:p-6 space-y-4 overflow-y-auto max-h-[80vh]">
               {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg text-sm">{error}</div>}

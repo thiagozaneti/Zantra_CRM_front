@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './components/Toast';
 import { ConfirmProvider } from './components/ConfirmDialog';
 import { hasPermission } from './components/Layout';
-import { Shield } from 'lucide-react';
+import FatCowIcon from './components/FatCowIcon';
 import Login from './pages/Login';
 import Layout from './components/Layout';
 import Home from './pages/Home';
@@ -47,7 +47,7 @@ function ProtectedRoute({ module, children }: { module: string; children: React.
   if (!hasPermission(module) && !(module === 'commands' && hasPermission('card-refunds'))) {
     return (
       <div className="flex flex-col items-center justify-center h-64 space-y-4">
-        <Shield size={48} className="text-red-500" />
+        <FatCowIcon name="shield" size={48} className="text-red-500" />
         <h2 className="text-xl font-semibold text-surface-900">Acesso Negado</h2>
         <p className="text-surface-500">Você não tem permissão para acessar este módulo.</p>
         <button onClick={() => window.history.back()} className="btn-primary">

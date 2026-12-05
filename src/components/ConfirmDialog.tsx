@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, createContext, useContext, ReactNode } from 'react';
-import { AlertTriangle, HelpCircle, Info, X } from 'lucide-react';
+import FatCowIcon, { type FatCowName } from './FatCowIcon';
 
 interface ConfirmOptions { title: string; message: string; confirmText?: string; cancelText?: string; type?: 'danger' | 'warning' | 'info' }
 interface PromptOptions extends ConfirmOptions { label?: string; placeholder?: string; required?: boolean; minLength?: number }
@@ -55,16 +55,16 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   }, [dialog]);
 
   const tone = dialog?.options.type || 'info';
-  const Icon = tone === 'info' ? Info : tone === 'warning' ? HelpCircle : AlertTriangle;
+  const iconByTone: Record<NonNullable<ConfirmOptions['type']>, FatCowName> = { info: 'information', warning: 'help', danger: 'error' };
 
   return <ConfirmContext.Provider value={{ confirm, prompt }}>
     {children}
     {dialog && <div className="fixed inset-0 z-[110] flex items-center justify-center bg-surface-900/45 p-4 backdrop-blur-[2px]" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-description" className="w-full max-w-[420px] overflow-hidden rounded-xl border border-surface-200 bg-white shadow-2xl scale-in">
         <div className="flex items-start gap-3 px-5 pt-5">
-          <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tone === 'danger' ? 'bg-red-50 text-red-600' : tone === 'warning' ? 'bg-amber-50 text-amber-600' : 'bg-brand-50 text-brand-600'}`}><Icon size={19}/></span>
+          <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${tone === 'danger' ? 'bg-red-50 text-red-600' : tone === 'warning' ? 'bg-amber-50 text-amber-600' : 'bg-brand-50 text-brand-600'}`}><FatCowIcon name={iconByTone[tone]} size={19}/></span>
           <div className="min-w-0 flex-1"><h2 id="dialog-title" className="text-base font-semibold text-surface-900">{dialog.options.title}</h2><p id="dialog-description" className="mt-1 text-sm leading-relaxed text-surface-600">{dialog.options.message}</p></div>
-          <button onClick={close} className="-mr-1 rounded-md p-1.5 text-surface-400 hover:bg-surface-100 hover:text-surface-700" aria-label="Fechar"><X size={18}/></button>
+          <button onClick={close} className="-mr-1 rounded-md p-1.5 text-surface-400 hover:bg-surface-100 hover:text-surface-700" aria-label="Fechar"><FatCowIcon name="cross" size={18}/></button>
         </div>
 
         {dialog.kind === 'prompt' && <div className="px-5 pt-4">

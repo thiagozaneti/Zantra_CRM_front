@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
-import { FileText, Download, FileSpreadsheet } from 'lucide-react';
+import FatCowIcon from '../components/FatCowIcon';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
@@ -194,7 +194,7 @@ export default function Reports() {
     if (data.length === 0) {
       return (
         <div className="text-center py-12">
-          <FileText size={48} className="mx-auto text-surface-300 mb-4" />
+          <FatCowIcon name="page_white_text" size={48} className="mx-auto text-surface-300 mb-4" />
           <p className="text-surface-600">{hasLoaded ? 'Nenhum registro encontrado para os filtros selecionados.' : 'Escolha os filtros e selecione “Carregar relatório”.'}</p>
         </div>
       );
@@ -304,18 +304,18 @@ export default function Reports() {
           </div>
           <div className="flex flex-wrap gap-3 mt-4">
             <button onClick={loadReport} disabled={loading} className="btn-primary flex items-center gap-2 disabled:opacity-50">
-              <FileText size={16} />
+              <FatCowIcon name="page_white_text" size={16} />
               {loading ? 'Carregando...' : 'Carregar Relatório'}
             </button>
             <button className="btn-secondary" disabled={loading} onClick={() => { setStartDate(''); setEndDate(''); setProductId(''); setLocationId(''); setUserId(''); setPaymentMethod(''); setData([]); setReportError(''); setHasLoaded(false); }}>Limpar filtros</button>
             {canExport && data.length > 0 && (
               <>
                 <button onClick={exportPDF} className="btn-secondary flex items-center gap-2">
-                  <Download size={16} />
+                  <FatCowIcon name="download" size={16} />
                   Exportar PDF
                 </button>
                 <button onClick={exportExcel} className="btn-secondary flex items-center gap-2">
-                  <FileSpreadsheet size={16} />
+                  <FatCowIcon name="page_excel" size={16} />
                   Exportar Excel
                 </button>
               </>
