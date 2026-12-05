@@ -1,3 +1,5 @@
+import PageHeader from '../components/PageHeader';
+import FatCowIcon from '../components/FatCowIcon';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { hasActionPermission } from '../components/Layout';
@@ -28,9 +30,8 @@ export default function Contacts() {
     });
   };
   return <div className="mx-auto max-w-6xl space-y-4">
-    <header className="flex flex-wrap justify-between gap-3"><div><h1 className="text-2xl font-semibold">Cadastros compartilhados</h1><p className="text-surface-600">Funcionários, fornecedores e arrendatários em um só cadastro.</p></div>
-      {canWrite && <button className="btn-primary" onClick={() => edit()} disabled={busy}>Novo cadastro</button>}
-    </header>
+    <PageHeader title="Cadastros compartilhados" description="Funcionários, fornecedores e arrendatários em um só cadastro."
+      actions={canWrite && <button className="btn-primary" onClick={() => edit()} disabled={busy}><FatCowIcon name="add" size={16}/>Novo cadastro</button>} />
     {form && <form className="card grid gap-3 p-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); void run(async () => {
       await writeRecord(form.id ? `/contacts/${form.id}` : '/contacts', form.id ? 'PUT' : 'POST', { ...form, document: form.document ?? '', jobTitle: form.jobTitle ?? '' });
       setForm(null); reload(); showToast('success', 'Cadastro salvo.');
@@ -57,8 +58,8 @@ export default function Contacts() {
       </FilterBar>
     </form>
     <ReadState pending={!list.data} error={list.error} onRetry={reload}/>
-    {list.data && <RecordsTable rows={list.data} columns={['Nome', 'Tipo', 'Documento', 'Função', 'Situação']} row={(row) => [row.name, types.filter((type) => row[type]).map((type) => kinds[type]).join(', '), row.document || '—', row.jobTitle || '—', row.active ? 'Ativo' : 'Inativo']}
-      actions={canWrite ? (row) => <button className="text-brand-700" disabled={busy} onClick={() => edit(row)}>Editar</button> : undefined}
+    {list.data && <RecordsTable rows={list.data} filters={[params.get('search') && `Busca: “${params.get('search')}”`, kinds[params.get('kind') as Kind], params.get('inactive') === 'true' && 'Inclui inativos'].filter((item): item is string => !!item)} columns={['Nome', 'Tipo', 'Documento', 'Função', 'Situação']} row={(row) => [row.name, types.filter((type) => row[type]).map((type) => kinds[type]).join(', '), row.document || '—', row.jobTitle || '—', row.active ? 'Ativo' : 'Inativo']}
+      actions={canWrite ? (row) => <button className="btn-secondary px-2 py-1" disabled={busy} onClick={() => edit(row)}><FatCowIcon name="pencil" size={16}/>Editar</button> : undefined}
       onPage={(page) => { const next = new URLSearchParams(params); next.set('page', String(page)); setParams(next); }}/>}
   </div>;
 }

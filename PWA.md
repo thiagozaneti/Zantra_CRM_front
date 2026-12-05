@@ -1,22 +1,22 @@
-# Zantra na área de trabalho
+# RPCC SYS na área de trabalho
 
 ## Manual para os funcionários
 
 1. No Windows, abra [zantraerp.com.br](https://zantraerp.com.br/) no **Google Chrome** ou no **Microsoft Edge**, em uma janela normal.
 2. Na tela de login, clique em **Instalar aplicativo** e confirme. Se o navegador não abrir a confirmação, o Zantra mostra o caminho pelo menu.
-3. Abra o Zantra pelo ícone. O aplicativo abre em uma janela própria, sem abas nem barra de endereços. Entre e saia da conta normalmente, especialmente em computadores compartilhados.
+3. Abra o **RPCC SYS** pelo ícone. O aplicativo abre em uma janela própria, sem abas nem barra de endereços. Entre e saia da conta normalmente, especialmente em computadores compartilhados.
 
 | Onde | Como criar o atalho |
 | --- | --- |
-| Chrome | Abra `chrome://apps`, clique com o botão direito em **Zantra** e selecione **Criar atalho**. Escolha a área de trabalho, se oferecida. |
-| Edge | Na tela de confirmação ou em `edge://apps` → **Detalhes** do Zantra, selecione **Criar atalho na área de trabalho**, **Fixar em Iniciar** ou **Fixar na barra de tarefas**, conforme as opções disponíveis. |
-| Windows | Procure **Zantra** no menu **Iniciar** para abrir. Com o app aberto, clique com o botão direito no ícone na barra de tarefas para fixá-lo. |
+| Chrome | Abra `chrome://apps`, clique com o botão direito em **RPCC SYS** e selecione **Criar atalho**. Escolha a área de trabalho, se oferecida. |
+| Edge | Na tela de confirmação ou em `edge://apps` → **Detalhes** do **RPCC SYS**, selecione **Criar atalho na área de trabalho**, **Fixar em Iniciar** ou **Fixar na barra de tarefas**, conforme as opções disponíveis. |
+| Windows | Procure **RPCC SYS** no menu **Iniciar** para abrir. Com o app aberto, clique com o botão direito no ícone na barra de tarefas para fixá-lo. |
 
 Se não aparecer a instalação, no Chrome procure **Transmitir, salvar e compartilhar → Instalar página como app**. No Edge procure **Aplicativos → Instalar este site como aplicativo**. O nome das opções pode variar. Se o computador bloquear instalações, consulte o responsável de TI ou continue usando o site.
 
 Quando aparecer **Nova versão disponível**, termine ou salve a operação e clique em **Atualizar aplicativo**. Também é possível fechar e abrir o aplicativo novamente; não precisa reinstalar. O Zantra precisa de conexão para operar.
 
-Para desinstalar, use o menu da janela do Zantra ou acesse `chrome://apps` / `edge://apps` e escolha **Desinstalar**. Isso não exclui os registros do ERP.
+Para desinstalar, use o menu da janela do **RPCC SYS** ou acesse `chrome://apps` / `edge://apps` e escolha **Desinstalar**. Isso não exclui os registros do ERP.
 
 Referências: [Chrome — instalar e gerenciar apps](https://support.google.com/chrome/answer/9658361?hl=pt-BR) · [Edge — instalar e gerenciar apps no Windows](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps-chromium/ux).
 

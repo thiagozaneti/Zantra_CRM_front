@@ -1,3 +1,6 @@
+import { displayPeriod, emptyResults } from '../../components/DataControls';
+import PageHeader from '../../components/PageHeader';
+import FatCowIcon from '../../components/FatCowIcon';
 import Notice from '../../components/Notice';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -53,6 +56,15 @@ export default function TreasuryMeals({ report = false }: { report?: boolean }) 
   const canCancel = hasActionPermission('treasury:meals-cancel');
   const contacts = useContactOptions('meals', 'employee');
   const applied = reportQuery({ ...initial, page: params.get('page') || '1' });
+  const filterLabels = (query: URLSearchParams) => {
+    const contact = query.get('contactId');
+    const mode = query.get('mode') as Meal['settlement'] | null;
+    return [
+      displayPeriod(query.get('from') || '', query.get('to') || ''),
+      contact && (contacts.data?.find((item) => item.id === contact)?.name || 'Funcionário selecionado'),
+      mode && settlements[mode],
+    ].filter((item): item is string => !!item);
+  };
   const list = useRecords<MealReport>(path, applied, version, !report);
   const reload = () => setVersion((value) => value + 1);
   useEffect(() => { treasuryApi.settings().then((row) => setLimit(row.lockedUntil)).catch(() => {}); }, [version]);
@@ -91,10 +103,8 @@ export default function TreasuryMeals({ report = false }: { report?: boolean }) 
   const jobTitle = form?.contactId === editing?.contactId ? editing?.jobTitle : contacts.data?.find((row) => row.id === form?.contactId)?.jobTitle;
 
   return <div className="mx-auto max-w-6xl space-y-4">
-    <header className="flex flex-wrap justify-between gap-3"><div><h1 className="text-2xl font-semibold">{report ? 'Relatório de vale-refeição' : 'Vale-refeição'}</h1>
-      <p className="text-surface-600">{report ? 'Consulte os lançamentos por funcionário, referência ou data.' : 'Registre refeições e a forma de acerto. O lançamento não altera a folha.'}</p></div>
-      {!report && canWrite && <button className="btn-primary" disabled={busy || !!form} onClick={() => edit()}>Novo vale</button>}
-    </header>
+    <PageHeader title={report ? 'Relatório de vale-refeição' : 'Vale-refeição'} description={report ? 'Consulte os lançamentos por funcionário, referência ou data.' : 'Registre refeições e a forma de acerto. O lançamento não altera a folha.'}
+      actions={!report && canWrite && <button className="btn-primary" disabled={busy || !!form} onClick={() => edit()}><FatCowIcon name="add" size={16}/>Novo vale</button>} />
     {contacts.error && <Notice tone="error">{contacts.error}</Notice>}
     {form && <form className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       <label className="grid gap-1 text-sm">Data<input required type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })}/></label>
@@ -114,29 +124,32 @@ export default function TreasuryMeals({ report = false }: { report?: boolean }) 
       <label className="grid gap-1 text-sm">O que incluir<select value={filters.mode} onChange={(event) => setFilters({ ...filters, mode: event.target.value })}><option value="">Tudo</option>{Object.entries(settlements).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
       {report && <label className="grid gap-1 text-sm">Organizar por<select value={filters.group} onChange={(event) => setFilters({ ...filters, group: event.target.value })}>{Object.entries(groups).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>}
       <button className="btn-secondary" disabled={busy}>{report ? 'Gerar relatório' : 'Buscar'}</button>
-      {report && <button type="button" className="btn-secondary" disabled={busy || !reportPreview} onClick={() => void exportReport()}>Imprimir (PDF)</button>}
+      {report && <button type="button" className="btn-secondary" disabled={busy || !reportPreview} onClick={() => void exportReport()}><FatCowIcon name="printer" size={16}/>Imprimir (PDF)</button>}
     </FilterBar></form>
     {reportPreview && report && <section className="space-y-3" aria-label="Resultado do relatório">
       <p className="font-semibold">Marmitas: {reportPreview.data.meals} · Total: {currency(reportPreview.data.totalAmount)}</p>
-      <ReportPreview key={reportPreview.query} data={reportPreview.data} group={(new URLSearchParams(reportPreview.query).get('group') || 'date') as Group}/>
+      <ReportPreview key={reportPreview.query} data={reportPreview.data} filters={filterLabels(new URLSearchParams(reportPreview.query))}
+        group={(new URLSearchParams(reportPreview.query).get('group') || 'date') as Group}/>
     </section>}
     {!report && <><ReadState pending={!list.data} error={list.error} onRetry={reload}/>
-      {list.data && <RecordsTable rows={list.data} columns={columns} numericColumns={[3, 4]} row={cells} actions={(row) => isLocked(row.date, limit) ? 'Bloqueado' : <>
-        {canWrite && <button className="text-brand-700" disabled={busy || !!form} onClick={() => edit(row)}>Editar</button>}
-        {canCancel && <button className="text-red-700" disabled={busy} onClick={() => void run(async () => {
+      {list.data && <RecordsTable rows={list.data} filters={filterLabels(applied)}
+        emptyMessage={emptyResults(!!(params.get('from') || params.get('to') || initial.contactId || initial.mode), 'Ainda não há lançamentos neste período.')}
+        columns={columns} numericColumns={[3, 4]} row={cells} actions={(row) => isLocked(row.date, limit) ? 'Bloqueado' : <>
+        {canWrite && <button className="btn-secondary px-2 py-1" disabled={busy || !!form} onClick={() => edit(row)}><FatCowIcon name="pencil" size={16}/>Editar</button>}
+        {canCancel && <button className="btn-secondary px-2 py-1 text-red-700" disabled={busy} onClick={() => void run(async () => {
           const reason = await prompt({ title: 'Cancelar vale?', message: 'O registro sai dos totais e fica na auditoria.', label: 'Motivo', minLength: 3, type: 'danger' });
           if (!reason) return;
           await writeRecord(`${path}/${row.id}`, 'DELETE', { reason }); setForm(null); reload(); showToast('success', 'Vale cancelado.');
-        })}>Cancelar</button>}
+        })}><FatCowIcon name="cancel" size={16}/>Cancelar lançamento</button>}
       </>} onPage={(page) => { const query = new URLSearchParams(applied); query.set('page', String(page)); setParams(query); }}/>}
     </>}
   </div>;
 }
 
-function ReportPreview({ data, group }: { data: MealReport; group: Group }) {
+function ReportPreview({ data, group, filters }: { data: MealReport; group: Group; filters: string[] }) {
   const [page, setPage] = useState(1);
   const rows = groupedRows(data.data, group);
   const pages = Math.max(1, Math.ceil(rows.length / 25));
   const current = Math.min(page, pages);
-  return <RecordsTable rows={{ data: rows.slice((current - 1) * 25, current * 25), pagination: { page: current, pages, total: data.data.length } }} columns={columns} numericColumns={[3, 4]} row={(row) => row} onPage={setPage}/>;
+  return <RecordsTable rows={{ data: rows.slice((current - 1) * 25, current * 25), pagination: { page: current, pages, total: data.data.length } }} filters={filters} columns={columns} numericColumns={[3, 4]} row={(row) => row} onPage={setPage}/>;
 }

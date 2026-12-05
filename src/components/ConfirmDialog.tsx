@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, createContext, useContext, ReactNode } from 'react';
 import FatCowIcon, { type FatCowName } from './FatCowIcon';
 
-interface ConfirmOptions { title: string; message: string; confirmText?: string; cancelText?: string; type?: 'danger' | 'warning' | 'info' }
+interface ConfirmOptions { title: string; message: string; details?: { label: string; value: string }[]; confirmText?: string; cancelText?: string; type?: 'danger' | 'warning' | 'info' }
 interface PromptOptions extends ConfirmOptions { label?: string; placeholder?: string; required?: boolean; minLength?: number }
 interface DialogRequest { kind: 'confirm' | 'prompt'; options: PromptOptions; resolve: (value: boolean | string | null) => void }
 interface ConfirmContextType {
@@ -67,6 +67,12 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           <button onClick={close} className="-mr-1 rounded-md p-1.5 text-surface-400 hover:bg-surface-100 hover:text-surface-700" aria-label="Fechar"><FatCowIcon name="cross" size={18}/></button>
         </div>
 
+        {!!dialog.options.details?.length && <dl className="mx-5 mt-4 divide-y divide-surface-200 border border-surface-200 bg-surface-50 text-sm">
+          {dialog.options.details.map(({ label, value }) => <div key={label} className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-3 py-2">
+            <dt className="text-surface-700">{label}</dt>
+            <dd className="min-w-0 break-all font-semibold tabular-nums text-surface-900">{value}</dd>
+          </div>)}
+        </dl>}
         {dialog.kind === 'prompt' && <div className="px-5 pt-4">
           <label htmlFor="dialog-input" className="mb-1.5 block text-sm font-medium text-surface-700">{dialog.options.label || 'Justificativa'}{dialog.options.required ? ' *' : ''}</label>
           <textarea id="dialog-input" ref={inputRef} aria-invalid={!!inputError} aria-describedby={inputError ? 'dialog-input-error' : undefined} rows={3} maxLength={500} value={input} onChange={(event) => { setInput(event.target.value); setInputError(''); }} placeholder={dialog.options.placeholder || 'Descreva o motivo...'} className={`w-full resize-none rounded-sm text-sm ${inputError ? 'border-red-300 focus:border-red-400 focus:ring-red-200' : ''}`}/>

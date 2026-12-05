@@ -1,6 +1,6 @@
 import Notice from '../../components/Notice';
 import { useEffect, useState } from 'react';
-import { FilterBar, Pagination } from '../../components/DataControls';
+import { emptyResults, FilterBar, Pagination, ResultsSummary } from '../../components/DataControls';
 import { ContactOption, getRecord, Kind, reportQuery } from './records';
 import { Page } from './treasuryApi';
 
@@ -49,15 +49,17 @@ export function ReadState({ pending, error, onRetry }: { pending: boolean; error
   return null;
 }
 
-export function RecordsTable<T>({ rows, columns, numericColumns = [], row, actions, onPage }: {
-  rows: Page<T>; columns: string[]; numericColumns?: number[]; row: (record: T) => (string | number)[]; actions?: (record: T) => React.ReactNode; onPage: (page: number) => void;
+export function RecordsTable<T>({ rows, columns, numericColumns = [], filters = [], emptyMessage, row, actions, onPage }: {
+  rows: Page<T>; columns: string[]; numericColumns?: number[]; filters?: string[]; emptyMessage?: string;
+  row: (record: T) => (string | number)[]; actions?: (record: T) => React.ReactNode; onPage: (page: number) => void;
 }) {
   const cellClass = (index: number) => numericColumns.includes(index) ? 'numeric p-3' : 'p-3';
   return <>
+    <ResultsSummary filters={filters} total={rows.pagination.total} />
     <div className="card sticky-table-scroll" role="region" aria-label="Tabela de lançamentos" tabIndex={0}><table className="w-full min-w-[550px] text-left text-sm">
       <thead className="bg-surface-100"><tr>{columns.map((name, index) => <th scope="col" className={cellClass(index)} key={name}>{name}</th>)}{actions && <th scope="col" className="p-3">Ações</th>}</tr></thead>
       <tbody>{rows.data.map((record, index) => <tr key={(record as { id?: string }).id ?? index} className="border-t">{row(record).map((value, i) => <td className={cellClass(i)} key={i}>{value}</td>)}{actions && <td className="p-3"><div className="flex flex-wrap gap-3">{actions(record)}</div></td>}</tr>)}</tbody>
-    </table>{!rows.data.length && <p className="p-5 text-surface-600">Nenhum registro encontrado.</p>}</div>
+    </table>{!rows.data.length && <p className="p-5 text-surface-600">{emptyMessage ?? emptyResults(filters.length > 0)}</p>}</div>
     <Pagination {...rows.pagination} onChange={onPage}/>
   </>;
 }

@@ -1,7 +1,9 @@
 import Notice from '../../components/Notice';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { FilterBar, Pagination } from '../../components/DataControls';
+import { emptyResults, FilterBar, Pagination, ResultsSummary } from '../../components/DataControls';
+import PageHeader from '../../components/PageHeader';
+import FatCowIcon from '../../components/FatCowIcon';
 import { hasActionPermission } from '../../components/Layout';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { useTreasuryAction } from './useTreasuryAction';
@@ -72,12 +74,12 @@ export default function TreasuryCash() {
       monthTotals(data).map(([name, value]) => `${name}: ${currency(value)}`));
   });
   const blocked = form && (isLocked(form.date, limit) || (form.editing && isLocked(form.originalDate, limit)));
+  const monthDate = new Date(`${month}-01T12:00:00`);
+  const monthLabel = Number.isNaN(monthDate.getTime()) ? month : monthDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
 
   return <div className="mx-auto max-w-6xl space-y-4">
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold">Controle de cofre</h1><p className="text-surface-600">Entradas, saídas e saldo por mês.</p></div>
-      {canWrite && <button className="btn-primary" disabled={busy} onClick={() => edit()}>Novo lançamento</button>}
-    </header>
+    <PageHeader title="Controle de cofre" context={monthLabel} description="Entradas, saídas e saldo por mês."
+      actions={canWrite && <button className="btn-primary" disabled={busy} onClick={() => edit()}><FatCowIcon name="add" size={16}/>Novo lançamento</button>} />
     {form && <form className="card grid gap-3 p-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       <h2 className="font-semibold sm:col-span-2">{form.editing ? 'Editar lançamento' : 'Novo lançamento'}</h2>
       <label className="grid gap-1 text-sm">Data<input required type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })}/></label>
@@ -93,7 +95,7 @@ export default function TreasuryCash() {
         <label className="grid gap-1 text-sm">Mês<input required type="month" value={filters.month} onChange={(event) => setFilters({ ...filters, month: event.target.value })}/></label>
         <label className="grid gap-1 text-sm">Buscar lançamento<input placeholder="Histórico ou complemento" maxLength={120} value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })}/></label>
         <button className="btn-secondary">Buscar</button>
-        <button type="button" className="btn-secondary" disabled={busy || !result} onClick={() => void report()}>Relatório em PDF</button>
+        <button type="button" className="btn-secondary" disabled={busy || !result} onClick={() => void report()}><FatCowIcon name="page_white_get" size={16}/>Relatório em PDF</button>
       </FilterBar>
     </form>
     {error && <Notice tone="error">{error} <button className="underline" onClick={() => reload((value) => value + 1)}>Tentar novamente</button></Notice>}
@@ -103,18 +105,19 @@ export default function TreasuryCash() {
         {monthTotals(result).map(([label, value]) => <div key={label}><dt className="text-sm text-surface-600">{label}</dt><dd className="font-semibold">{currency(value)}</dd></div>)}
       </dl>
       {search && <p className="text-sm text-surface-600">A busca filtra as linhas. Os saldos sempre consideram o mês inteiro.</p>}
+      <ResultsSummary filters={[monthLabel, ...(search ? [`Busca: “${search}”`] : [])]} total={result.pagination.total} />
       <div className="card sticky-table-scroll" role="region" aria-label="Lançamentos do cofre" tabIndex={0}><table className="w-full min-w-[720px] text-left text-sm">
         <thead className="bg-surface-100"><tr>{[...headers, 'Ações'].map((name, index) => <th key={name} scope="col" className={index >= 3 && index <= 5 ? 'numeric p-3' : 'p-3'}>{name}</th>)}</tr></thead>
         <tbody>{result.data.map((row) => <tr key={row.id} className="border-t">
           {cells(row).map((value, index) => <td className={index >= 3 ? 'numeric p-3' : 'p-3'} key={index}>{value}</td>)}
-          <td className="p-3"><div className="flex gap-3">
+          <td className="p-3"><div className="flex flex-wrap gap-1.5">
             {isLocked(row.date, limit) ? <span className="text-surface-600">Bloqueado</span> : <>
-              {canWrite && <button disabled={busy} className="text-brand-700" onClick={() => edit(row)}>Editar</button>}
-              {canCancel && <button disabled={busy} className="text-red-700" onClick={() => void cancel(row.id)}>Cancelar</button>}
+              {canWrite && <button disabled={busy} className="btn-secondary px-2 py-1" onClick={() => edit(row)}><FatCowIcon name="pencil" size={16}/>Editar</button>}
+              {canCancel && <button disabled={busy} className="btn-secondary px-2 py-1 text-red-700" onClick={() => void cancel(row.id)}><FatCowIcon name="cancel" size={16}/>Cancelar lançamento</button>}
             </>}
           </div></td>
         </tr>)}</tbody>
-      </table>{!result.data.length && <p className="p-5 text-surface-600">Nenhum lançamento encontrado.</p>}</div>
+      </table>{!result.data.length && <p className="p-5 text-surface-600">{emptyResults(!!search, 'Ainda não há lançamentos neste mês.')}</p>}</div>
       <Pagination {...result.pagination} onChange={(next) => setParams({ month, search, page: String(next) })}/>
     </>}
   </div>;

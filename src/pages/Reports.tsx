@@ -1,4 +1,5 @@
 import Notice from '../components/Notice';
+import { displayPeriod, emptyResults, ResultsSummary } from '../components/DataControls';
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import FatCowIcon from '../components/FatCowIcon';
@@ -35,6 +36,7 @@ export default function Reports() {
   const [loading, setLoading] = useState(false);
   const [reportError, setReportError] = useState('');
   const [hasLoaded, setHasLoaded] = useState(false);
+  const [appliedFilters, setAppliedFilters] = useState<string[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
@@ -76,6 +78,13 @@ export default function Reports() {
 
       const result = await api.getReport(selectedReport, params.toString());
       setData(Array.isArray(result) ? result : []);
+      setAppliedFilters([
+        displayPeriod(startDate, endDate),
+        productId && `Produto: ${products.find((item) => item.id === productId)?.name || 'selecionado'}`,
+        locationId && (locations.find((item) => item.id === locationId)?.name || 'Local selecionado'),
+        userId && `Responsável: ${users.find((item) => item.id === userId)?.name || 'selecionado'}`,
+        params.has('paymentMethod') && `Pagamento: ${rechargePaymentMethods[paymentMethod] || paymentMethod}`,
+      ].filter(Boolean));
       setHasLoaded(true);
     } catch (err: any) { console.error(err); setData([]); setReportError('Não foi possível carregar o relatório. Confira os filtros e tente novamente.'); }
     finally { setLoading(false); }
@@ -201,7 +210,7 @@ export default function Reports() {
       return (
         <div className="text-center py-12">
           <FatCowIcon name="page_white_text" size={48} className="mx-auto text-surface-300 mb-4" />
-          <p className="text-surface-600">{hasLoaded ? 'Nenhum registro encontrado para os filtros selecionados.' : 'Escolha os filtros e selecione “Carregar relatório”.'}</p>
+          <p className="text-surface-600">{hasLoaded ? emptyResults(appliedFilters.length > 0) : 'Escolha os filtros e selecione “Carregar relatório”.'}</p>
         </div>
       );
     }
@@ -332,7 +341,7 @@ export default function Reports() {
       </div>
 
       {reportError && <Notice tone="error">{reportError}</Notice>}
-      {hasLoaded && !loading && !reportError && <p className="text-sm text-surface-600">Resultado da última consulta. Se alterar os filtros, carregue o relatório novamente.</p>}
+      {hasLoaded && !loading && !reportError && <ResultsSummary filters={appliedFilters} total={data.length} />}
       {/* Results */}
       {selectedReport === 'command-recharges' && data.length > 0 && <div className="grid gap-3 sm:grid-cols-2">
         <div className="card p-4"><p className="text-xs font-medium text-surface-500">Recargas encontradas</p><p className="mt-1 text-2xl font-semibold text-surface-900">{data.length}</p></div>

@@ -52,7 +52,7 @@ it('usa o prompt nativo uma única vez e oculta a opção após appinstalled', a
   expect(takeInstallPrompt()).toBeNull();
   act(() => { window.dispatchEvent(new Event('appinstalled')); });
   expect(screen.queryByRole('button', { name: 'Instalar aplicativo' })).toBeNull();
-  expect(screen.getByRole('status').textContent).toContain('Zantra instalado');
+  expect(screen.getByRole('status').textContent).toContain('RPCC SYS instalado');
 });
 
 it('detecta novo build sem credenciais e avisa sem recarregar automaticamente', async () => {

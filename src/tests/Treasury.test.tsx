@@ -21,10 +21,15 @@ it('consulta o mês e busca do cofre mantendo os totais mensais', async () => {
   });
   render(<MemoryRouter initialEntries={['/treasury/cash?month=2026-12']}><TreasuryCash/></MemoryRouter>);
   await screen.findByText('Saldo final do mês');
+  expect(screen.getByRole('heading', { name: /Controle de cofre.*dezembro de 2026/i })).toBeTruthy();
+  expect(screen.getByText('Ainda não há lançamentos neste mês.')).toBeTruthy();
   fireEvent.change(screen.getByLabelText('Buscar lançamento'), { target: { value: 'Troco' } });
+  expect(screen.queryByText(/Busca: “Troco”/)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
   await waitFor(() => expect(load.mock.calls[1][0].toString()).toBe('month=2026-12&search=Troco&page=1'));
   expect(await screen.findByText('Saldo final do mês')).toBeTruthy();
+  expect(screen.getByText(/Busca: “Troco”.*0 registros/)).toBeTruthy();
+  expect(screen.getByText('Nenhum resultado para os filtros selecionados.')).toBeTruthy();
 });
 
 it('usa pontos de venda cadastrados e envia o total com decimal normalizado', async () => {

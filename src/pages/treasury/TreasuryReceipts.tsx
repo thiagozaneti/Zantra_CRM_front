@@ -1,3 +1,6 @@
+import { displayPeriod } from '../../components/DataControls';
+import PageHeader from '../../components/PageHeader';
+import FatCowIcon from '../../components/FatCowIcon';
 import Notice from '../../components/Notice';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -46,9 +49,8 @@ export default function TreasuryReceipts() {
   useEffect(() => { treasuryApi.settings().then((row) => setLimit(row.lockedUntil)).catch(() => {}); }, [version]);
 
   return <div className="mx-auto max-w-6xl space-y-4">
-    <header className="flex flex-wrap justify-between gap-3"><div><h1 className="text-2xl font-semibold">Recibos</h1><p className="text-surface-600">Emitir, consultar, reimprimir e gerar relatório. A emissão não registra pagamento.</p></div>
-      {canWrite && <button className="btn-primary" disabled={busy || showForm} onClick={() => { show(null); setShowForm(true); }}>Emitir recibo</button>}
-    </header>
+    <PageHeader title="Recibos" description="Emitir, consultar, reimprimir e gerar relatório. A emissão não registra pagamento."
+      actions={canWrite && <button className="btn-primary" disabled={busy || showForm} onClick={() => { show(null); setShowForm(true); }}><FatCowIcon name="receipt" size={16}/>Emitir recibo</button>} />
     {showForm && <form className="card grid gap-3 p-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); void run(async () => {
       const receipt = await writeRecord<Receipt>(path, 'POST', { ...form, amount: inputMoney(form.amount) });
       setForm(emptyForm()); setShowForm(false); show(receipt.id); reload(); showToast('success', `Recibo nº ${receipt.number} emitido.`);
@@ -68,11 +70,11 @@ export default function TreasuryReceipts() {
       {detail.data && <><h2 className="font-semibold">Recibo nº {detail.data.number}{detail.data.cancelledAt ? ' · Cancelado' : ''}</h2>
         <p>{detail.data.contactName} · {kinds[detail.data.kind]} · {formatDate(detail.data.date)}</p><p>{detail.data.description} — {currency(detail.data.amount)}</p>
         <div className="flex flex-wrap gap-2">
-          <button className="btn-secondary" disabled={busy} onClick={() => void run(() => downloadReceipt(detail.data!))}>Reimprimir (PDF)</button>
+          <button className="btn-secondary" disabled={busy} onClick={() => void run(() => downloadReceipt(detail.data!))}><FatCowIcon name="printer" size={16}/>Reimprimir (PDF)</button>
           {canCancel && !detail.data.cancelledAt && !isLocked(detail.data.date, limit) && !(detail.data.statement && isLocked(detail.data.statement.start, limit)) && <button className="btn-secondary text-red-700" disabled={busy} onClick={() => void run(async () => {
             const reason = await prompt({ title: 'Cancelar recibo?', message: 'A numeração e o histórico serão preservados. A reimpressão virá marcada como cancelada.', label: 'Motivo', minLength: 3, type: 'danger' });
             if (reason) { await writeRecord(`${path}/${id}`, 'DELETE', { reason }); reload(); showToast('success', 'Recibo cancelado.'); }
-          })}>Cancelar recibo</button>}
+          })}><FatCowIcon name="cancel" size={16}/>Cancelar recibo</button>}
         </div>
       </>}
       <button className="btn-secondary" onClick={() => show(null)}>Voltar à listagem</button>
@@ -91,7 +93,7 @@ export default function TreasuryReceipts() {
         })}>Relatório em PDF</button>
       </FilterBar></form>
       <ReadState pending={!list.data} error={list.error} onRetry={reload}/>
-      {list.data && <RecordsTable rows={list.data} columns={columns} numericColumns={[5]} row={recordCells}
+      {list.data && <RecordsTable rows={list.data} filters={[displayPeriod(listParams.get('from') || '', listParams.get('to') || ''), kinds[listParams.get('kind') as Kind], listParams.has('contactId') && (all.find((item) => item.id === listParams.get('contactId'))?.name || 'Destinatário selecionado')].filter((item): item is string => !!item)} columns={columns} numericColumns={[5]} row={recordCells}
         actions={(row) => <button className="text-brand-700" onClick={() => show(row.id)}>Abrir</button>}
         onPage={(page) => { const next = new URLSearchParams(params); next.set('page', String(page)); setParams(next); }}/>}
     </>}

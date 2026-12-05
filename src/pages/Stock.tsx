@@ -5,6 +5,8 @@ import { useToast } from '../components/Toast';
 import FatCowIcon from '../components/FatCowIcon';
 import { hasActionPermission } from '../components/Layout';
 import { quantityStep } from '../lib/quantity';
+import PageHeader from '../components/PageHeader';
+import { displayPeriod, emptyResults, ResultsSummary } from '../components/DataControls';
 
 export default function Stock() {
   const { showToast } = useToast();
@@ -92,19 +94,24 @@ export default function Stock() {
   }, {});
 
   const activeLocations = locations.filter((l: any) => l.active);
+  const locationName = locations.find((location) => location.id === fLocationId)?.name;
+  const stockFilters = [
+    fLocationId && (locationName || 'Local selecionado'),
+    atDate && `Posição em ${displayPeriod(atDate, atDate)}`,
+    fCategory && `Categoria: ${fCategory}`,
+    fProductId && `Produto: ${products.find((product) => product.id === fProductId)?.name || 'selecionado'}`,
+    searchTerm && `Busca: “${search.trim()}”`,
+  ].filter(Boolean);
+  const emptyStock = emptyResults(stockFilters.length > 0, 'Ainda não há itens em estoque.');
 
   return (
     <div className="space-y-6">
       {loadError && <Notice tone="error">{loadError} <button className="font-semibold underline" onClick={loadStock}>Tentar novamente</button></Notice>}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-surface-900">Estoque</h1>
-          <p className="text-surface-500 mt-1">Visualização em matriz por produto e local</p>
-        </div>
-        {canAdjust && !atDate && <button onClick={() => openAdjust()} className="btn-primary flex items-center gap-2">
+      <PageHeader title="Estoque" context={locationName} description="Visualização em matriz por produto e local" actions={
+        canAdjust && !atDate && <button onClick={() => openAdjust()} className="btn-primary">
           <FatCowIcon name="cog" size={18} /> Ajustar Estoque
-        </button>}
-      </div>
+        </button>
+      } />
 
       {/* Filters */}
       <div className="card">
@@ -135,11 +142,12 @@ export default function Stock() {
       </div>
 
       {/* Mobile stock list */}
+      {!loading && !loadError && <ResultsSummary filters={stockFilters} total={Object.keys(matrix).length} singular="produto" plural="produtos" />}
       <div className="lg:hidden space-y-3">
         {loading ? (
           <div className="text-center py-12 text-surface-400">Carregando...</div>
         ) : Object.keys(matrix).length === 0 ? (
-          <div className="text-center py-12 text-surface-400">Nenhum estoque encontrado</div>
+          <div className="text-center py-12 text-surface-600">{loadError ? 'Não foi possível carregar o estoque.' : emptyStock}</div>
         ) : Object.values(matrix).map((row: any) => (
           <div key={row.product.id} className="card p-4">
             <div className="flex items-start justify-between mb-3">
@@ -201,7 +209,7 @@ export default function Stock() {
               </tr>
             </thead>
             <tbody>
-              {!loading && Object.keys(matrix).length === 0 && <tr><td colSpan={activeLocations.length + 2} className="px-4 py-8 text-center text-surface-600">{loadError ? 'Não foi possível carregar o estoque.' : 'Nenhum produto encontrado.'}</td></tr>}
+              {!loading && Object.keys(matrix).length === 0 && <tr><td colSpan={activeLocations.length + 2} className="px-4 py-8 text-center text-surface-600">{loadError ? 'Não foi possível carregar o estoque.' : emptyStock}</td></tr>}
               {Object.values(matrix).map((row: any) => (
                 <tr key={row.product.id} className="border-b border-surface-100 hover:bg-surface-50">
                   <td className="stock-product border-r px-4 py-3">

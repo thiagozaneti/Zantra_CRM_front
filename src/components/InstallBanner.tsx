@@ -25,8 +25,8 @@ export default function InstallBanner() {
   if (standalone || dismissed) return null;
   if (installed) return (
     <p role="status" className="pwa-banner mt-4 border-t pt-3 text-sm">
-      Zantra instalado. {desktopEdge ? 'Marque “Criar atalho na área de trabalho” nas opções do Edge.' :
-        'Para criar um atalho no Chrome, abra chrome://apps, clique com o botão direito em Zantra e selecione “Criar atalho”.'}
+      RPCC SYS instalado. {desktopEdge ? 'Marque “Criar atalho na área de trabalho” nas opções do Edge.' :
+        'Para criar um atalho no Chrome, abra chrome://apps, clique com o botão direito em RPCC SYS e selecione “Criar atalho”.'}
     </p>
   );
   const install = async () => {
@@ -44,8 +44,8 @@ export default function InstallBanner() {
   };
 
   return (
-    <section aria-label="Instalação do Zantra" className="pwa-banner mt-4 border-t pt-3 text-sm">
-      <div className="flex items-center gap-2 font-semibold"><FatCowIcon name="download" size={18} /> Zantra na área de trabalho</div>
+    <section aria-label="Instalação do RPCC SYS" className="pwa-banner mt-4 border-t pt-3 text-sm">
+      <div className="flex items-center gap-2 font-semibold"><FatCowIcon name="download" size={18} /> RPCC SYS na área de trabalho</div>
       <p className="mt-1">Abra o sistema pelo ícone do Windows.</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" className="pwa-button rounded-sm border px-2.5 py-1.5 font-semibold"
@@ -60,7 +60,7 @@ export default function InstallBanner() {
       {help && <div role="status" className="pwa-help mt-2 border-l-2 pl-2">
         {!secure && <p>Abra o endereço oficial do Zantra com HTTPS para instalar.</p>}
         {secure && desktopEdge && <p>No Edge, abra o menu <strong>… → Aplicativos → Instalar este site como aplicativo</strong>. Ao concluir, selecione <strong>Criar atalho na área de trabalho</strong>.</p>}
-        {secure && !desktopEdge && desktopChrome && <p>No Chrome, abra <strong>⋮ → Transmitir, salvar e compartilhar → Instalar página como app</strong>. Para criar o atalho, digite <strong>chrome://apps</strong> na barra de endereços, clique com o botão direito em Zantra e escolha <strong>Criar atalho</strong>.</p>}
+        {secure && !desktopEdge && desktopChrome && <p>No Chrome, abra <strong>⋮ → Transmitir, salvar e compartilhar → Instalar página como app</strong>. Para criar o atalho, digite <strong>chrome://apps</strong> na barra de endereços, clique com o botão direito em RPCC SYS e escolha <strong>Criar atalho</strong>.</p>}
         {secure && !prompt && !desktopEdge && !desktopChrome && <p>A instalação não está disponível neste navegador. No Windows, abra o Zantra com Chrome ou Microsoft Edge, ou continue usando o site normalmente.</p>}
       </div>}
     </section>

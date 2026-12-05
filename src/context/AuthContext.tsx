@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { api, ApiError } from '../lib/api';
 
 interface User {
   id: string;
@@ -13,91 +14,65 @@ interface User {
 
 interface AuthContextType {
   user: User | null;
-  token: string | null;
   login: (identifier: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   loading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem('zantra_user');
-    return saved ? JSON.parse(saved) : null;
-  });
-  const [token, setToken] = useState<string | null>(localStorage.getItem('zantra_token'));
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (token) {
-      fetchUser();
-    } else {
-      setLoading(false);
-    }
-  }, [token]);
+  const applyUser = useCallback((next: User | null) => {
+    if (next) localStorage.setItem('zantra_user', JSON.stringify(next));
+    else localStorage.removeItem('zantra_user');
+    setUser(next);
+  }, []);
 
-  useEffect(() => {
-    if (!token) return;
-    const refreshAccess = () => { if (document.visibilityState === 'visible') fetchUser(); };
-    window.addEventListener('focus', refreshAccess);
-    document.addEventListener('visibilitychange', refreshAccess);
-    return () => { window.removeEventListener('focus', refreshAccess); document.removeEventListener('visibilitychange', refreshAccess); };
-  }, [token]);
-
-  const fetchUser = async () => {
+  const fetchUser = async (signal: AbortSignal) => {
     try {
-      const res = await fetch('/api/auth/me', {
-        headers: { Authorization: `Bearer ${token}` },
-        credentials: 'include',
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setUser(data);
-        localStorage.setItem('zantra_user', JSON.stringify(data));
-      } else {
-        logout();
-      }
-    } catch {
-      logout();
+      const profile = await api.getMe(signal);
+      if (!signal.aborted) applyUser(profile);
+    } catch (error) {
+      if (!signal.aborted && error instanceof ApiError && error.status === 401) applyUser(null);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   };
 
-  const login = async (identifier: string, password: string) => {
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: identifier, password }),
-      credentials: 'include',
-    });
-
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.error || 'Erro ao fazer login');
-    }
-
-    const data = await res.json();
-    localStorage.setItem('zantra_token', data.accessToken);
-    localStorage.setItem('zantra_refresh', data.refreshToken);
-    localStorage.setItem('zantra_user', JSON.stringify(data.user));
-    setToken(data.accessToken);
-    setUser(data.user);
-  };
-
-  const logout = () => {
-    const refreshToken = localStorage.getItem('zantra_refresh');
-    if (refreshToken) fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ refreshToken }) }).catch(() => undefined);
+  useEffect(() => {
     localStorage.removeItem('zantra_token');
     localStorage.removeItem('zantra_refresh');
     localStorage.removeItem('zantra_user');
-    setToken(null);
-    setUser(null);
+    const controller = new AbortController();
+    void fetchUser(controller.signal);
+    const expired = () => applyUser(null);
+    window.addEventListener('zantra-session-expired', expired);
+    return () => { controller.abort(); window.removeEventListener('zantra-session-expired', expired); };
+  }, [applyUser]);
+
+  useEffect(() => {
+    if (!user) return;
+    const controller = new AbortController();
+    const refreshAccess = () => { if (document.visibilityState === 'visible') void fetchUser(controller.signal); };
+    document.addEventListener('visibilitychange', refreshAccess);
+    return () => { controller.abort(); document.removeEventListener('visibilitychange', refreshAccess); };
+  }, [user?.id]);
+
+  const login = async (identifier: string, password: string) => {
+    const data = await api.login(identifier, password);
+    applyUser(data.user);
+  };
+
+  const logout = async () => {
+    await api.logout();
+    applyUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

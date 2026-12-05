@@ -16,49 +16,45 @@ function readableError(data: any, status: number): { message: string; code?: str
   return { message: candidate, code };
 }
 
-export async function request(url: string, options: RequestInit = {}) {
-  const token = localStorage.getItem('zantra_token');
-  const headers: any = {
-    'Content-Type': 'application/json',
-    ...options.headers,
-  };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
+let renewal: Promise<Response> | undefined;
 
-  let res: Response;
-  try { res = await fetch(`${API_BASE}${url}`, { ...options, headers, credentials: 'include' }); }
+async function send(url: string, options: RequestInit = {}) {
+  const headers = new Headers(options.headers);
+  if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  try { return await fetch(`${API_BASE}${url}`, { ...options, headers, credentials: 'same-origin' }); }
   catch (error) {
     if (error instanceof Error && error.name === 'AbortError') throw error;
     throw new ApiError('Não foi possível conectar ao sistema. Confira a conexão e tente novamente.', 0);
   }
 
-  if (res.status === 401) {
-    // Try refresh
-    const refreshToken = localStorage.getItem('zantra_refresh');
-    if (refreshToken) {
-      const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ refreshToken }),
+}
+
+function renewSession() {
+  renewal ??= send('/auth/web/refresh', { method: 'POST' }).finally(() => { renewal = undefined; });
+  return renewal;
+}
+
+export async function request(url: string, options: RequestInit = {}) {
+  let res = await send(url, options);
+  const authRequired = async (response: Response) => response.status === 401 &&
+    (await response.clone().json().catch(() => null))?.code === 'AUTH_REQUIRED';
+  if (await authRequired(res)) {
+    if (navigator.locks) {
+      res = await navigator.locks.request('zantra-refresh', async () => {
+        const status = await send('/auth/me', { signal: options.signal });
+        if (status.ok) return url === '/auth/me' ? status : send(url, options);
+        if (!(await authRequired(status))) return status;
+        const refresh = await renewSession();
+        return refresh.ok ? send(url, options) : refresh;
       });
-      if (refreshRes.ok) {
-        const data = await refreshRes.json();
-        localStorage.setItem('zantra_token', data.accessToken);
-        headers['Authorization'] = `Bearer ${data.accessToken}`;
-        const retryRes = await fetch(`${API_BASE}${url}`, { ...options, headers, credentials: 'include' });
-        if (!retryRes.ok) {
-          const retryError = await retryRes.json().catch(() => ({ error: 'Erro na requisição' }));
-          const parsed = readableError(retryError, retryRes.status);
-          throw new ApiError(parsed.message, retryRes.status, parsed.code);
-        }
-        if (retryRes.status === 204) return null;
-        return retryRes.json();
-      }
+    } else {
+      const refresh = await renewSession();
+      res = refresh.ok ? await send(url, options) : refresh;
     }
-    localStorage.removeItem('zantra_token');
-    localStorage.removeItem('zantra_refresh');
-    window.location.href = '/login';
-    throw new Error('Sessão expirada');
+    if (res.status === 401 && window.location.pathname !== '/login') {
+      localStorage.removeItem('zantra_user');
+      window.dispatchEvent(new Event('zantra-session-expired'));
+    }
   }
 
   if (!res.ok) {
@@ -81,7 +77,9 @@ export async function request(url: string, options: RequestInit = {}) {
 export const api = {
   // Auth
   login: (identifier: string, password: string) =>
-    request('/auth/login', { method: 'POST', body: JSON.stringify({ email: identifier, password }) }),
+    request('/auth/web/login', { method: 'POST', body: JSON.stringify({ email: identifier, password }) }),
+  logout: () => request('/auth/web/logout', { method: 'POST' }),
+  getMe: (signal?: AbortSignal) => request('/auth/me', { signal }),
   getSessions: () => request('/auth/sessions'),
   revokeSession: (id: string) => request(`/auth/sessions/${id}`, { method: 'DELETE' }),
   changePassword: (data: any) => request('/auth/change-password', { method: 'PUT', body: JSON.stringify(data) }),

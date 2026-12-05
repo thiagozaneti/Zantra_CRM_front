@@ -69,7 +69,13 @@ export default function Layout() {
   const [notifications, setNotifications] = useState<any>({ data: [], unread: 0 });
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  useEffect(() => { const load = () => api.getNotifications().then(setNotifications).catch(() => undefined); load(); const timer = setInterval(load, 60000); return () => clearInterval(timer); }, []);
+  useEffect(() => {
+    if (user?.mustChangePassword) return;
+    const load = () => api.getNotifications().then(setNotifications).catch(() => undefined);
+    load();
+    const timer = setInterval(load, 60000);
+    return () => clearInterval(timer);
+  }, [user?.mustChangePassword]);
 
   const toggleDesktopSidebar = () => {
     setSidebarCollapsed((current) => {
@@ -79,16 +85,19 @@ export default function Layout() {
     });
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate('/login');
+    } catch {
+      showToast('error', 'Não foi possível sair com segurança. Confira a conexão e tente novamente.');
+    }
   };
 
   const userPerms = user?.permissions || [];
   const groups = visibleNavigation(userPerms);
   const activeGroup = activeNavigation(location.pathname);
   const activePages = groups.find((group) => group.id === activeGroup?.id)?.pages || [];
-  useEffect(() => { if (user?.mustChangePassword && window.location.pathname !== '/security') navigate('/security'); }, [user?.mustChangePassword]);
   useEffect(() => {
     if (!sidebarOpen || searchOpen) return;
     const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setSidebarOpen(false); };

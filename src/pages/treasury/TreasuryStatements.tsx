@@ -1,3 +1,6 @@
+import { displayPeriod } from '../../components/DataControls';
+import PageHeader from '../../components/PageHeader';
+import FatCowIcon from '../../components/FatCowIcon';
 import Notice from '../../components/Notice';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -72,9 +75,8 @@ export default function TreasuryStatements() {
   const preview = [gross, rent, energy, expenseSum, gross - rent - energy - expenseSum].map((value) => Number.isFinite(value) ? currency(String(value)) : '—');
   const blocked = form && ((!!form.start && isLocked(form.start, limit)) || (form.editing && opened && isLocked(opened.start, limit)));
   return <div className="mx-auto max-w-6xl space-y-4">
-    <header className="flex flex-wrap justify-between gap-3"><div><h1 className="text-2xl font-semibold">Prestação de contas</h1><p className="text-surface-600">Lançamentos de arrendamento de pontos de venda.</p></div>
-      {canWrite && <button className="btn-primary" onClick={() => edit()} disabled={busy || !!form}>Novo lançamento</button>}
-    </header>
+    <PageHeader title="Prestação de contas" description="Lançamentos de arrendamento de pontos de venda."
+      actions={canWrite && <button className="btn-primary" onClick={() => edit()} disabled={busy || !!form}><FatCowIcon name="add" size={16}/>Novo lançamento</button>} />
     {contacts.error && <Notice tone="error">{contacts.error}</Notice>}
     {form && <form className="card space-y-4 p-4" onSubmit={(event) => { event.preventDefault(); void run(async () => {
       const { id, editing, contactId, start, end, rate, energy: electricity, items, expenses } = form;
@@ -133,15 +135,15 @@ export default function TreasuryStatements() {
             ['Produto', 'Unidade', 'Quantidade', 'Unitário', 'Total'], opened.items.map((item) => [item.productName, item.unit, item.quantity, currency(item.unitPrice), currency(item.total)]),
             sumLabels.map((name, i) => `${name}: ${sums(opened)[i]}`),
             opened.expenses.map((row) => [row.description, currency(row.amount)]));
-        })}>Imprimir prestação (PDF)</button>
+        })}><FatCowIcon name="printer" size={16}/>Imprimir prestação (PDF)</button>
         {canReadReceipt && opened.receipts.length > 0 && <Link className="btn-secondary" to={`/treasury/receipts?id=${opened.receipts[0].id}`}>Abrir recibo nº {opened.receipts[0].number}</Link>}
         {!opened.cancelledAt && !opened.receipts.length && !isLocked(opened.start, limit) && <>
-          {canWrite && <button className="btn-secondary" disabled={busy} onClick={() => edit(opened)}>Editar</button>}
+          {canWrite && <button className="btn-secondary" disabled={busy} onClick={() => edit(opened)}><FatCowIcon name="pencil" size={16}/>Editar</button>}
           {canCancel && <button className="btn-secondary text-red-700" disabled={busy} onClick={() => void run(async () => {
             const reason = await prompt({ title: 'Cancelar prestação?', message: 'O registro será preservado como cancelado.', label: 'Motivo', minLength: 3, type: 'danger' });
             if (!reason) return;
             await writeRecord(`${path}/${opened.id}`, 'DELETE', { reason }); setOpened(null); reload(); showToast('success', 'Prestação cancelada.');
-          })}>Cancelar prestação</button>}
+          })}><FatCowIcon name="cancel" size={16}/>Cancelar prestação</button>}
         </>}
         <button className="btn-secondary" onClick={() => setOpened(null)} disabled={busy}>Voltar à listagem</button>
       </div>
@@ -161,7 +163,7 @@ export default function TreasuryStatements() {
         <button className="btn-secondary">Buscar</button>
       </FilterBar></form>
       <ReadState pending={!list.data} error={list.error} onRetry={reload}/>
-      {list.data && <RecordsTable rows={list.data} columns={['Nº', 'Arrendatário', 'Período', 'Valor geral', 'Valor a pagar', 'Situação']} numericColumns={[3, 4]}
+      {list.data && <RecordsTable rows={list.data} filters={[displayPeriod(params.get('from') || '', params.get('to') || ''), params.has('contactId') && (contacts.data?.find((item) => item.id === params.get('contactId'))?.name || 'Arrendatário selecionado')].filter((item): item is string => !!item)} columns={['Nº', 'Arrendatário', 'Período', 'Valor geral', 'Valor a pagar', 'Situação']} numericColumns={[3, 4]}
         row={(row) => [row.number, row.contactName, `${formatDate(row.start)} a ${formatDate(row.end)}`, currency(row.gross), currency(row.net), status(row)]}
         actions={(row) => <button className="text-brand-700" onClick={() => void open(row)} disabled={busy}>Abrir</button>}
         onPage={(page) => { const next = new URLSearchParams(params); next.set('page', String(page)); setParams(next); }}/>}

@@ -42,6 +42,14 @@ describe('Estorno de saldo', () => {
     await identify(); fillRefund();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar devolução' }));
     await waitFor(() => expect(api.createCardRefund).toHaveBeenCalledWith({ commandId: 'card', requestId: refund.requestId, amount: '12.50', paymentMethod: 'PIX', reason: refund.reason }));
+    expect(confirmation).toHaveBeenCalledWith(expect.objectContaining({
+      confirmText: 'Confirmar estorno',
+      details: [
+        { label: 'Cartão', value: '****1234' },
+        { label: 'Valor da devolução', value: expect.stringContaining('12,50') },
+        { label: 'Saldo após o estorno', value: expect.stringContaining('37,50') },
+      ],
+    }));
     expect(await screen.findByText(/Devolução registrada:/)).toBeTruthy();
     expect(sessionStorage.getItem('zantra_refund_pending_operador')).toBeNull();
   });

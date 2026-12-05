@@ -1,6 +1,28 @@
 import FatCowIcon from './FatCowIcon';
 import { ReactNode } from 'react';
 
+export function ResultsSummary({ filters, total, singular = 'registro', plural = 'registros', className = '' }: {
+  filters?: string[]; total: number; singular?: string; plural?: string; className?: string;
+}) {
+  const count = `${total.toLocaleString('pt-BR')} ${total === 1 ? singular : plural}`;
+  return <p className={`break-words text-sm text-surface-700 ${className}`}>
+    <strong>Exibindo:</strong> {filters?.length ? `${filters.join(' · ')} · ` : ''}{count}
+  </p>;
+}
+
+export function emptyResults(hasFilters: boolean, empty = 'Ainda não há lançamentos.') {
+  return hasFilters ? 'Nenhum resultado para os filtros selecionados.' : empty;
+}
+
+export function displayPeriod(from: string, to: string) {
+  const date = (value: string) => value.split('-').reverse().join('/');
+  if (from && to && from !== to) return `${date(from)} a ${date(to)}`;
+  if (from && to) return date(from);
+  if (from) return `Desde ${date(from)}`;
+  if (to) return `Até ${date(to)}`;
+  return '';
+}
+
 export function FilterBar({ children, onClear, hasFilters = false }: { children: ReactNode; onClear?: () => void; hasFilters?: boolean }) {
   return <div className="rounded-sm border border-surface-200 bg-white p-3"><div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">{children}{onClear && <button onClick={onClear} disabled={!hasFilters} className="btn-secondary flex items-center justify-center gap-2 disabled:opacity-40"><FatCowIcon name="filter_clear" size={15}/>Limpar</button>}</div></div>;
 }

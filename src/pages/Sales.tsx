@@ -1,4 +1,5 @@
 import Notice from '../components/Notice';
+import PageHeader from '../components/PageHeader';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import FatCowIcon from '../components/FatCowIcon';
 import { api } from '../lib/api';
@@ -289,7 +290,9 @@ export default function Sales() {
       waitingForCard.current = true; setPaymentMethod('COMANDA'); cardInputRef.current?.focus();
     }
   }}>
-    <div className="flex shrink-0 items-center justify-between gap-3"><div><h1 className="text-xl font-bold text-surface-900">Frente de Vendas</h1><p className={`text-xs ${operationStatus ? 'font-medium text-brand-600' : 'text-surface-500'}`}>{operationStatus || 'Venda, baixa no estoque e emissão automática de comprovante'}</p></div><button className="btn-secondary flex shrink-0 items-center gap-2" onClick={() => setSalesOpen(true)}><FatCowIcon name="clock_history_frame" size={16}/>Vendas recentes <span className="border-l border-surface-300 pl-2 text-xs tabular-nums">{summary.completedSales}</span></button></div>
+    <PageHeader compact title="Frente de Vendas" context={bars.find((bar) => bar.id === locationId)?.name}
+      description={operationStatus ? <span className="font-medium text-brand-700">{operationStatus}</span> : 'Venda, baixa no estoque e emissão automática de comprovante'}
+      actions={<button className="btn-secondary" onClick={() => setSalesOpen(true)}><FatCowIcon name="clock_history_frame" size={16}/>Vendas recentes <span className="border-l border-surface-300 pl-2 text-xs tabular-nums">{summary.completedSales}</span></button>} />
     {error && <Notice tone="error" className="shrink-0">{error}</Notice>}
 
     <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -351,10 +354,10 @@ export default function Sales() {
 }
 
 function SaleActions({ sale, canReverse, printing, bound, onReprint, onReverse }: { sale: any; canReverse: boolean; printing: boolean; bound: boolean; onReprint: (sale: any) => Promise<void>; onReverse: (sale: any) => Promise<void> }) {
-  return <span className="flex gap-3">
-    <button type="button" title="Baixar comprovante em PDF" aria-label={`Baixar PDF da venda ${sale.number}`} className="text-brand-600" onClick={() => downloadSaleReceipt(sale)}><FatCowIcon name="page_white_get" size={16}/></button>
-    <button type="button" disabled={printing || !bound} title="Reimprimir" aria-label={`Reimprimir venda ${sale.number}`} className="text-brand-600 disabled:opacity-40" onClick={() => void onReprint(sale)}><FatCowIcon name="printer" size={16}/></button>
-    {canReverse && sale.status === 'CONCLUIDA' && <button type="button" title="Estornar" aria-label={`Estornar venda ${sale.number}`} className="text-red-600" onClick={() => void onReverse(sale)}><FatCowIcon name="arrow_undo" size={16}/></button>}
+  return <span className="flex flex-wrap gap-1.5">
+    <button type="button" aria-label={`Baixar PDF da venda ${sale.number}`} className="btn-secondary px-2 py-1" onClick={() => downloadSaleReceipt(sale)}><FatCowIcon name="page_white_get" size={16}/>Baixar PDF</button>
+    <button type="button" disabled={printing || !bound} aria-label={`Reimprimir venda ${sale.number}`} className="btn-secondary px-2 py-1" onClick={() => void onReprint(sale)}><FatCowIcon name="printer" size={16}/>Reimprimir</button>
+    {canReverse && sale.status === 'CONCLUIDA' && <button type="button" aria-label={`Estornar venda ${sale.number}`} className="btn-secondary px-2 py-1 text-red-700" onClick={() => void onReverse(sale)}><FatCowIcon name="arrow_undo" size={16}/>Estornar</button>}
   </span>;
 }
 
