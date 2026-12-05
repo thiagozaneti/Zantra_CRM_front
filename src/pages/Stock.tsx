@@ -1,3 +1,4 @@
+import Notice from '../components/Notice';
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { useToast } from '../components/Toast';
@@ -94,7 +95,7 @@ export default function Stock() {
 
   return (
     <div className="space-y-6">
-      {loadError && <div role="alert" className="rounded-sm border border-red-200 bg-red-50 p-4 text-sm text-red-700">{loadError} <button className="font-semibold underline" onClick={loadStock}>Tentar novamente</button></div>}
+      {loadError && <Notice tone="error">{loadError} <button className="font-semibold underline" onClick={loadStock}>Tentar novamente</button></Notice>}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-surface-900">Estoque</h1>
@@ -183,11 +184,11 @@ export default function Stock() {
 
       {/* Desktop stock matrix */}
       <div className="hidden card overflow-hidden lg:block">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="sticky-table-scroll" role="region" aria-label="Tabela de estoque por local" tabIndex={0}>
+          <table className="stock-matrix w-full text-sm">
             <thead>
               <tr className="border-b border-surface-200 bg-surface-50">
-                <th className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase">Produto</th>
+                <th scope="col" className="stock-product min-w-36 border-r px-4 py-3 text-left">Produto</th>
                 <th className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase">Categoria</th>
                 {activeLocations.map((l: any) => (
                   <th key={l.id} className="numeric min-w-[120px] px-4 py-3">
@@ -203,7 +204,7 @@ export default function Stock() {
               {!loading && Object.keys(matrix).length === 0 && <tr><td colSpan={activeLocations.length + 2} className="px-4 py-8 text-center text-surface-600">{loadError ? 'Não foi possível carregar o estoque.' : 'Nenhum produto encontrado.'}</td></tr>}
               {Object.values(matrix).map((row: any) => (
                 <tr key={row.product.id} className="border-b border-surface-100 hover:bg-surface-50">
-                  <td className="px-4 py-3">
+                  <td className="stock-product border-r px-4 py-3">
                     <div className="font-medium text-surface-900">{productLabel(row.product)}</div>
                     <div className="text-xs text-surface-500">{row.product.unit}</div>
                   </td>

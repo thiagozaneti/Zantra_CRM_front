@@ -9,7 +9,7 @@ import Login from './pages/Login';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import ErrorBoundary from './components/ErrorBoundary';
-import { visibleNavigation } from './lib/navigation';
+import { canViewTreasuryContacts, treasuryContactsPath, visibleNavigation } from './lib/navigation';
 const TreasuryLock = lazy(() => import('./pages/treasury/TreasuryLock'));
 const TreasuryCash = lazy(() => import('./pages/treasury/TreasuryCash'));
 const TreasuryDaily = lazy(() => import('./pages/treasury/TreasuryDaily'));
@@ -43,8 +43,8 @@ function PrivateRoute({ children }: { children: React.ReactNode }) {
   return user ? <>{children}</> : <Navigate to="/login" />;
 }
 
-function ProtectedRoute({ module, children }: { module: string; children: React.ReactNode }) {
-  if (!hasPermission(module) && !(module === 'commands' && hasPermission('card-refunds'))) {
+function ProtectedRoute({ module, allowed = true, children }: { module: string; allowed?: boolean; children: React.ReactNode }) {
+  if (!allowed || (!hasPermission(module) && !(module === 'commands' && hasPermission('card-refunds')))) {
     return (
       <div className="flex flex-col items-center justify-center h-64 space-y-4">
         <FatCowIcon name="shield" size={48} className="text-red-500" />
@@ -63,6 +63,11 @@ function TreasuryRedirect() {
   const { user } = useAuth();
   const firstPage = visibleNavigation(user?.permissions ?? []).find((group) => group.id === 'treasury')?.pages[0];
   return <Navigate to={firstPage?.path ?? '/'} replace />;
+}
+
+function TreasuryContacts() {
+  const { user } = useAuth();
+  return <ProtectedRoute module="contacts" allowed={canViewTreasuryContacts(user?.permissions ?? [])}><Contacts /></ProtectedRoute>;
 }
 
 function AppRoutes() {
@@ -89,6 +94,7 @@ function AppRoutes() {
         <Route path="closings" element={<ProtectedRoute module="closing"><Closings /></ProtectedRoute>} />
         <Route path="treasury" element={<TreasuryRedirect />} />
         <Route path="contacts" element={<ProtectedRoute module="contacts"><Contacts /></ProtectedRoute>} />
+        <Route path={treasuryContactsPath} element={<TreasuryContacts />} />
         <Route path="treasury/statements" element={<ProtectedRoute module="treasury-statements"><TreasuryStatements /></ProtectedRoute>} />
         <Route path="treasury/receipts" element={<ProtectedRoute module="treasury-receipts"><TreasuryReceipts /></ProtectedRoute>} />
         <Route path="treasury/meals" element={<ProtectedRoute module="treasury-meals"><TreasuryMeals key="meals" /></ProtectedRoute>} />

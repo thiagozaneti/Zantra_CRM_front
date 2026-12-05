@@ -1,3 +1,4 @@
+import Notice from '../../components/Notice';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FilterBar, Pagination } from '../../components/DataControls';
@@ -100,7 +101,7 @@ export default function TreasuryDaily() {
       <div><h1 className="text-2xl font-semibold">Valores diários</h1><p className="text-surface-600">Informe um total por dia, ponto de venda e bandeira.</p></div>
       {canWrite && <button className="btn-primary" disabled={busy || !activePoints.length} onClick={() => edit()}>Novo lançamento</button>}
     </header>
-    {pointsError && <p role="alert" className="text-red-700">{pointsError} <button className="underline" onClick={() => reload((value) => value + 1)}>Tentar novamente</button></p>}
+    {pointsError && <Notice tone="error">{pointsError} <button className="underline" onClick={() => reload((value) => value + 1)}>Tentar novamente</button></Notice>}
     {!pointsError && canWrite && !activePoints.length && <p className="text-sm text-surface-600">Para lançar, é necessário ter um local ativo que permita vendas.</p>}
     {form && <form className="card grid gap-3 p-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       <h2 className="font-semibold sm:col-span-2">{form.editing ? 'Editar lançamento' : 'Novo lançamento'}</h2>
@@ -124,11 +125,11 @@ export default function TreasuryDaily() {
         <button type="button" className="btn-secondary" disabled={busy || !result} onClick={() => void report()}>Relatório em PDF</button>
       </FilterBar>
     </form>
-    {error && <p role="alert" className="text-red-700">{error} <button className="underline" onClick={() => reload((value) => value + 1)}>Tentar novamente</button></p>}
+    {error && <Notice tone="error">{error} <button className="underline" onClick={() => reload((value) => value + 1)}>Tentar novamente</button></Notice>}
     {!result && !error && <p role="status">Carregando lançamentos...</p>}
     {result && <>
       <p className="font-semibold">Total dos registros filtrados: {currency(result.totalAmount)}</p>
-      <div className="card overflow-x-auto"><table className="w-full min-w-[530px] text-left text-sm">
+      <div className="card sticky-table-scroll" role="region" aria-label="Tabela de valores diários" tabIndex={0}><table className="w-full min-w-[530px] text-left text-sm">
         <thead className="bg-surface-100"><tr>{[...headers, 'Ações'].map((name, index) => <th key={name} scope="col" className={index === 3 ? 'numeric p-3' : 'p-3'}>{name}</th>)}</tr></thead>
         <tbody>{result.data.map((row) => <tr key={row.id} className="border-t">
           {cells(row).map((value, index) => <td className={index === 3 ? 'numeric p-3' : 'p-3'} key={index}>{value}</td>)}

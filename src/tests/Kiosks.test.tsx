@@ -26,7 +26,7 @@ describe('Quiosques no Zantra',()=>{
   });
   it('erro de API é exibido sem tela branca',async()=>{
     vi.mocked(clubApi.dashboard).mockRejectedValue(new Error('API do clube indisponível'));
-    render(<Kiosks/>);expect(await screen.findByRole('alert')).toHaveProperty('textContent','API do clube indisponível');
+    render(<Kiosks/>);expect((await screen.findByRole('alert')).textContent).toBe('Erro: API do clube indisponível');
     expect(screen.getByRole('button',{name:'Atualizar'})).toBeTruthy();
   });
 });

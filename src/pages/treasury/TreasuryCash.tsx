@@ -1,3 +1,4 @@
+import Notice from '../../components/Notice';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FilterBar, Pagination } from '../../components/DataControls';
@@ -95,14 +96,14 @@ export default function TreasuryCash() {
         <button type="button" className="btn-secondary" disabled={busy || !result} onClick={() => void report()}>Relatório em PDF</button>
       </FilterBar>
     </form>
-    {error && <p role="alert" className="text-red-700">{error} <button className="underline" onClick={() => reload((value) => value + 1)}>Tentar novamente</button></p>}
+    {error && <Notice tone="error">{error} <button className="underline" onClick={() => reload((value) => value + 1)}>Tentar novamente</button></Notice>}
     {!result && !error && <p role="status">Carregando lançamentos...</p>}
     {result && <>
       <dl className="grid grid-cols-2 gap-2 rounded-sm border bg-white p-4 md:grid-cols-4">
         {monthTotals(result).map(([label, value]) => <div key={label}><dt className="text-sm text-surface-600">{label}</dt><dd className="font-semibold">{currency(value)}</dd></div>)}
       </dl>
       {search && <p className="text-sm text-surface-600">A busca filtra as linhas. Os saldos sempre consideram o mês inteiro.</p>}
-      <div className="card overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm">
+      <div className="card sticky-table-scroll" role="region" aria-label="Lançamentos do cofre" tabIndex={0}><table className="w-full min-w-[720px] text-left text-sm">
         <thead className="bg-surface-100"><tr>{[...headers, 'Ações'].map((name, index) => <th key={name} scope="col" className={index >= 3 && index <= 5 ? 'numeric p-3' : 'p-3'}>{name}</th>)}</tr></thead>
         <tbody>{result.data.map((row) => <tr key={row.id} className="border-t">
           {cells(row).map((value, index) => <td className={index >= 3 ? 'numeric p-3' : 'p-3'} key={index}>{value}</td>)}

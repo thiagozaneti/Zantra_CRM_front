@@ -3,12 +3,21 @@ import type { FatCowName } from '../components/FatCowIcon';
 export type NavigationPage = { path: string; label: string; permission: string; description: string };
 export type NavigationGroup = { id: string; label: string; icon: FatCowName; pages: NavigationPage[] };
 
+const sharedContacts: NavigationPage = {
+  path: '/contacts',
+  label: 'Cadastros compartilhados',
+  permission: 'contacts:view',
+  description: 'Consultar funcionários, fornecedores e arrendatários',
+};
+export const treasuryContactsPath = '/treasury/contacts';
+
 const pageIcons: Partial<Record<string, FatCowName>> = {
   '/': 'house',
   '/stock': 'box', '/products': 'package', '/inventories': 'application_view_list', '/locations': 'map',
   '/entries': 'arrow_in', '/transfers': 'arrow_switch', '/supplies': 'lorry', '/consumption': 'basket',
   '/sales': 'cart', '/commands': 'creditcards', '/kiosks': 'umbrella', '/pending': 'text_list_bullets',
   '/closings': 'calendar', '/reports': 'chart_bar', '/audit': 'folder', '/contacts': 'group',
+  [treasuryContactsPath]: 'group',
   '/users': 'user', '/printer': 'printer', '/security': 'shield',
   '/treasury/cash': 'safe', '/treasury/statements': 'table_money', '/treasury/receipts': 'receipt',
   '/treasury/meals': 'basket', '/treasury/reports': 'report', '/treasury/daily': 'coins', '/treasury/lock': 'lock',
@@ -41,6 +50,7 @@ export const navigation: NavigationGroup[] = [
     { path: '/treasury/meals', label: 'Vale-refeição', permission: 'treasury:meals-view', description: 'Lançar refeições de funcionários' },
     { path: '/treasury/reports', label: 'Relatórios', permission: 'treasury:meals-view', description: 'Agrupar e imprimir vales-refeição' },
     { path: '/treasury/daily', label: 'Valores diários', permission: 'treasury:daily-view', description: 'Registrar e conferir totais por ponto e bandeira' },
+    { ...sharedContacts, path: treasuryContactsPath },
     { path: '/treasury/lock', label: 'Data de bloqueio', permission: 'treasury:lock', description: 'Configurar o bloqueio dos lançamentos' },
   ] },
   { id: 'club', label: 'Clube', icon: 'umbrella', pages: [
@@ -53,15 +63,25 @@ export const navigation: NavigationGroup[] = [
     { path: '/audit', label: 'Auditoria', permission: 'audit:view', description: 'Consultar o histórico de operações' },
   ] },
   { id: 'admin', label: 'Administração', icon: 'cog', pages: [
-    { path: '/contacts', label: 'Cadastros compartilhados', permission: 'contacts:view', description: 'Consultar funcionários, fornecedores e arrendatários' },
+    sharedContacts,
     { path: '/users', label: 'Usuários', permission: 'users:manage', description: 'Gerenciar acessos e permissões' },
     { path: '/printer', label: 'Impressora', permission: 'printer:view', description: 'Configurar impressoras e estações' },
     { path: '/security', label: 'Segurança', permission: 'security:view', description: 'Gerenciar senha e sessões' },
   ] },
 ];
 
+export function canViewTreasuryContacts(permissions: string[]): boolean {
+  if (!permissions.includes(sharedContacts.permission)) return false;
+  if (permissions.includes('treasury:view')) return true;
+  const treasury = navigation.find((group) => group.id === 'treasury');
+  return treasury?.pages.some((page) => page.path !== treasuryContactsPath && permissions.includes(page.permission)) ?? false;
+}
+
 export function visibleNavigation(permissions: string[]): NavigationGroup[] {
-  return navigation.map((group) => ({ ...group, pages: group.pages.filter((page) => permissions.includes(page.permission) || (page.path === '/commands' && permissions.includes('card-refunds:view'))) }))
+  return navigation.map((group) => ({ ...group, pages: group.pages.filter((page) => {
+    if (page.path === treasuryContactsPath) return canViewTreasuryContacts(permissions);
+    return permissions.includes(page.permission) || (page.path === '/commands' && permissions.includes('card-refunds:view'));
+  }) }))
     .filter((group) => group.id === 'home' || group.pages.length > 0);
 }
 

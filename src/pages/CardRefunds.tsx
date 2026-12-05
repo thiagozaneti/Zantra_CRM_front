@@ -1,3 +1,4 @@
+import Notice from '../components/Notice';
 import { useEffect, useRef, useState } from 'react';
 import FatCowIcon from '../components/FatCowIcon';
 import { api } from '../lib/api';
@@ -110,7 +111,7 @@ export default function CardRefunds() {
 
   return <div className="mx-auto max-w-6xl space-y-5">
     <div><h1 className="text-2xl font-bold text-surface-900">Estorno de saldo</h1><p className="mt-1 text-sm text-surface-500">Consulte o cartão e registre a devolução do saldo ao portador.</p></div>
-    {error && <div role="alert" className="rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+    {error && <Notice tone="error">{error}</Notice>}
     {pending && <section className="rounded-sm border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900"><p className="font-semibold">Solicitação aguardando confirmação</p><p className="mt-1">Cartão {pending.cardCode} · {refundMoney(pending.amount)} · {refundMethods[pending.paymentMethod]}. A resposta pode ter sido interrompida. Confira o histórico; reenviar usa o mesmo identificador e não deve gerar outra devolução.</p><div className="mt-3 flex flex-wrap gap-2"><button className="btn-primary" type="button" disabled={busy || !canCreate} onClick={() => void retry()}>Reenviar mesma solicitação</button><button className="btn-secondary" type="button" disabled={busy} onClick={() => void discard()}>Descartar tentativa</button></div></section>}
     <div className="grid gap-4 lg:grid-cols-2">
       <section className="card p-5"><h2 className="mb-3 flex items-center gap-2 font-semibold"><FatCowIcon name="creditcards" size={19}/> Identificar cartão</h2><form onSubmit={identify}><label htmlFor="refund-card" className="mb-1 block text-sm font-medium">Número do cartão</label><div className="flex gap-2"><input ref={cardRef} id="refund-card" className="min-w-0 flex-1" inputMode="numeric" autoComplete="off" maxLength={64} placeholder="Digite ou aproxime o cartão" value={cardCode} disabled={busy || !!pending} onChange={(event) => setCardCode(event.target.value)}/><button type="submit" disabled={busy || !!pending} className="btn-primary flex items-center gap-2"><FatCowIcon name="magnifier" size={16}/>Consultar</button></div></form>

@@ -1,3 +1,4 @@
+import Notice from '../components/Notice';
 import { useEffect, useState } from 'react';
 import FatCowIcon, { type FatCowName } from '../components/FatCowIcon';
 import { api } from '../lib/api';
@@ -38,7 +39,7 @@ export default function Dashboard({ embedded = false }: { embedded?: boolean }) 
 
   useEffect(() => { loadData(); }, []);
   if (loading && !data) return <Loading/>;
-  if (!data) return <div role="alert" className="border border-surface-200 bg-white p-8 text-center text-surface-600">Não foi possível carregar os indicadores. <button className="font-semibold text-brand-600 underline" onClick={loadData}>Tentar novamente</button></div>;
+  if (!data) return <Notice tone="error">Não foi possível carregar os indicadores. <button className="font-semibold text-brand-600 underline" onClick={loadData}>Tentar novamente</button></Notice>;
 
   const metrics = [
     { label: 'Produtos ativos', value: data.totalActiveProducts, detail: `${data.totalProducts} cadastrados`, icon: 'package' },
@@ -58,7 +59,7 @@ export default function Dashboard({ embedded = false }: { embedded?: boolean }) 
   const skuByLocation = Object.entries(data.management?.stockByLocation || {}).map(([name, value]) => ({ label: name.substring(0, 12), value: value as number, color: 'bg-sky-700' }));
 
   return <div className="mx-auto max-w-[1440px] space-y-6 pb-4">
-    {loadError && <p role="alert" className="rounded-sm border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Não foi possível atualizar os indicadores. Os dados exibidos podem estar desatualizados.</p>}
+    {loadError && <Notice tone="warning">Não foi possível atualizar os indicadores. Os dados exibidos podem estar desatualizados.</Notice>}
     <header className="flex flex-col gap-4 border-b border-surface-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div>
         {embedded ? <h2 className="text-xl font-semibold tracking-tight text-surface-900">Indicadores e atividades recentes</h2> : <h1 className="text-2xl font-semibold tracking-tight text-surface-900">Olá, {user?.name?.split(' ')[0]}</h1>}

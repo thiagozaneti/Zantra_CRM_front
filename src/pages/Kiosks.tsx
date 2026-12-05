@@ -1,3 +1,4 @@
+import Notice from '../components/Notice';
 import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 import FatCowIcon from '../components/FatCowIcon';
 import {
@@ -509,9 +510,9 @@ export default function Kiosks() {
         ))}
       </nav>
       {error && !kioskModal && !activityModal ? (
-        <div role="alert" className="rounded-sm bg-red-50 p-4 text-red-700">
+        <Notice tone="error">
           {error}
-        </div>
+        </Notice>
       ) : null}
       {loading ? (
         <div className="card p-10 text-center text-surface-500">
@@ -992,9 +993,9 @@ export default function Kiosks() {
               />
             ) : null}
             {error ? (
-              <p role="alert" className="text-sm text-red-600">
+              <Notice tone="error">
                 {error}
-              </p>
+              </Notice>
             ) : null}
             <div className="flex justify-end gap-2">
               <button
@@ -1150,9 +1151,9 @@ export default function Kiosks() {
             {agendaLoading ? (
               <p>Consultando agenda…</p>
             ) : agendaError ? (
-              <p role="alert" className="text-red-600">
+              <Notice tone="error">
                 {agendaError}
-              </p>
+              </Notice>
             ) : (
               <>
                 {agendaRows.map((row) => (
@@ -1284,9 +1285,9 @@ export default function Kiosks() {
               Publicada
             </label>
             {error ? (
-              <p className="text-red-600 text-sm" role="alert">
+              <Notice tone="error">
                 {error}
-              </p>
+              </Notice>
             ) : null}
             <button className="btn-primary" disabled={saving}>
               {saving ? "Salvando…" : "Salvar atividade"}

@@ -1,3 +1,4 @@
+import Notice from '../../components/Notice';
 import { useEffect, useRef, useState } from 'react';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { useToast } from '../../components/Toast';
@@ -41,7 +42,7 @@ export default function TreasuryLock() {
 
   return <div className="mx-auto max-w-5xl space-y-5">
     <header><h1 className="text-2xl font-semibold">Data de bloqueio</h1></header>
-    {error && <p role="alert">{error} <button className="underline" onClick={load}>Tentar novamente</button></p>}
+    {error && <Notice tone="error">{error} <button className="underline" onClick={load}>Tentar novamente</button></Notice>}
     {!settings && !error && <p role="status">Carregando situação do bloqueio...</p>}
     {settings && <section className="card p-5 space-y-3">
       <p>{settings.lockedUntil ? `Lançamentos até ${formatDate(settings.lockedUntil)} estão bloqueados.` : 'Não há bloqueio de lançamentos configurado.'}</p>

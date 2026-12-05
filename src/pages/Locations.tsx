@@ -1,3 +1,4 @@
+import Notice from '../components/Notice';
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { useToast } from '../components/Toast';
@@ -76,7 +77,7 @@ export default function Locations() {
 
   return (
     <div className="space-y-4 lg:space-y-6">
-      {loadError && <p role="alert" className="rounded-sm border border-red-200 bg-red-50 p-4 text-sm text-red-700">Não foi possível carregar os locais. <button className="font-semibold underline" onClick={loadLocations}>Tentar novamente</button></p>}
+      {loadError && <Notice tone="error">Não foi possível carregar os locais. <button className="font-semibold underline" onClick={loadLocations}>Tentar novamente</button></Notice>}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-xl lg:text-2xl font-bold text-surface-900">Locais</h1>

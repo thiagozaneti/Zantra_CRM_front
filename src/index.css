@@ -114,6 +114,42 @@ select {
   @apply whitespace-nowrap text-right tabular-nums;
 }
 
+/* Reading size changes type, not the height of the navigation or viewport. */
+.large-text body { font-size: 1.0625rem; }
+.large-text .text-xs { font-size: 0.875rem; line-height: 1.25; }
+.large-text .text-sm { font-size: 1rem; line-height: 1.35; }
+.large-text .text-base { font-size: 1.125rem; line-height: 1.35; }
+.large-text :where(input, select, textarea, .btn-primary, .btn-secondary, .btn-danger) { font-size: 1rem; }
+.large-text .work-area table :where(thead th) { font-size: 1rem; }
+
+/* Sticky cells must share a scroll container in both axes. */
+.sticky-table-scroll {
+  max-height: min(60dvh, 40rem);
+  overflow: auto;
+}
+
+.sticky-table-scroll table { border-collapse: separate; border-spacing: 0; }
+.sticky-table-scroll thead th { position: sticky; top: 0; z-index: 2; }
+.stock-matrix .stock-product { position: sticky; left: 0; z-index: 1; }
+.stock-matrix thead .stock-product { z-index: 3; }
+.stock-matrix tbody .stock-product { background: white; }
+.stock-matrix tbody tr:nth-child(even) .stock-product { @apply bg-surface-50; }
+.stock-matrix tbody tr:hover .stock-product { @apply bg-brand-50; }
+
+.pos-screen :where(input:not([type='checkbox'], [type='radio']), select):focus {
+  @apply border-brand-700 bg-brand-50;
+  outline: 2px solid #1d4ed8;
+  outline-offset: -2px;
+}
+
+/* Short checkout displays prioritize the cart and the fixed sale summary. */
+@media (max-height: 720px) {
+  .pos-screen .pos-products { max-height: 3.25rem; }
+}
+
+.large-text .pos-screen .pos-products { max-height: 3.25rem; }
+.large-text .pos-screen .pos-shortcuts { font-size: 0.8125rem; }
+
 @media (max-width: 768px) {
   :where(button, a, [role='button']):not(.compact-control) {
     min-height: 44px;

@@ -1,3 +1,4 @@
+import Notice from '../components/Notice';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -36,7 +37,7 @@ export default function Login() {
           <h2 className="text-center text-2xl font-bold tracking-tight text-surface-900">Acesse sua conta</h2>
         </div>
 
-        {error && <div role="alert" className="mb-5 rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+        {error && <Notice tone="error" className="mb-5">{error}</Notice>}
 
         <form onSubmit={handleSubmit} className="space-y-4 2xl:space-y-5">
           <div>

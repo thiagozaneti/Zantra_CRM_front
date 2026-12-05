@@ -1,3 +1,4 @@
+import Notice from '../../components/Notice';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useConfirm } from '../../components/ConfirmDialog';
@@ -94,7 +95,7 @@ export default function TreasuryMeals({ report = false }: { report?: boolean }) 
       <p className="text-surface-600">{report ? 'Consulte os lançamentos por funcionário, referência ou data.' : 'Registre refeições e a forma de acerto. O lançamento não altera a folha.'}</p></div>
       {!report && canWrite && <button className="btn-primary" disabled={busy || !!form} onClick={() => edit()}>Novo vale</button>}
     </header>
-    {contacts.error && <p role="alert" className="text-red-700">{contacts.error}</p>}
+    {contacts.error && <Notice tone="error">{contacts.error}</Notice>}
     {form && <form className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       <label className="grid gap-1 text-sm">Data<input required type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })}/></label>
       <ContactSelect label="Funcionário" required options={(contacts.data || []).filter((row) => row.active)} current={editing ? { id: editing.contactId, name: editing.contactName } : undefined}

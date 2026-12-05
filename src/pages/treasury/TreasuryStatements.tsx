@@ -1,3 +1,4 @@
+import Notice from '../../components/Notice';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useConfirm } from '../../components/ConfirmDialog';
@@ -74,7 +75,7 @@ export default function TreasuryStatements() {
     <header className="flex flex-wrap justify-between gap-3"><div><h1 className="text-2xl font-semibold">Prestação de contas</h1><p className="text-surface-600">Lançamentos de arrendamento de pontos de venda.</p></div>
       {canWrite && <button className="btn-primary" onClick={() => edit()} disabled={busy || !!form}>Novo lançamento</button>}
     </header>
-    {contacts.error && <p role="alert" className="text-red-700">{contacts.error}</p>}
+    {contacts.error && <Notice tone="error">{contacts.error}</Notice>}
     {form && <form className="card space-y-4 p-4" onSubmit={(event) => { event.preventDefault(); void run(async () => {
       const { id, editing, contactId, start, end, rate, energy: electricity, items, expenses } = form;
       const data = { id, contactId, start, end, rate: inputMoney(rate), energy: inputMoney(electricity) || '0',

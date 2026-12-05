@@ -1,3 +1,4 @@
+import Notice from '../../components/Notice';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useConfirm } from '../../components/ConfirmDialog';
@@ -55,7 +56,7 @@ export default function TreasuryReceipts() {
     }); }}>
       <label className="grid gap-1 text-sm">Tipo de destinatário<select value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value as Kind, contactId: '' })}>{Object.entries(kinds).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
       <ContactSelect label="Destinatário" required options={(formContacts.data || []).filter((row) => row.active)} value={form.contactId} onChange={(contactId) => setForm({ ...form, contactId })}/>
-      {formContacts.error && <p role="alert" className="text-red-700">{formContacts.error}</p>}
+      {formContacts.error && <Notice tone="error">{formContacts.error}</Notice>}
       <label className="grid gap-1 text-sm">Valor (R$)<input required inputMode="decimal" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })}/></label>
       <label className="grid gap-1 text-sm">Data do recibo<input type="date" required value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })}/></label>
       <label className="grid gap-1 text-sm sm:col-span-2">Referente a<textarea required maxLength={500} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })}/></label>

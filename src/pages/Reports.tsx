@@ -1,3 +1,4 @@
+import Notice from '../components/Notice';
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import FatCowIcon from '../components/FatCowIcon';
@@ -210,7 +211,7 @@ export default function Reports() {
     const numericColumns = numericColumnsByReport[selectedReport] ?? [];
 
     return (
-      <div className="overflow-x-auto">
+      <div className="sticky-table-scroll" role="region" aria-label="Resultados do relatório" tabIndex={0}>
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-surface-200 bg-surface-50">
@@ -330,7 +331,7 @@ export default function Reports() {
         </div>
       </div>
 
-      {reportError && <p role="alert" className="rounded-sm border border-red-200 bg-red-50 p-4 text-sm text-red-700">{reportError}</p>}
+      {reportError && <Notice tone="error">{reportError}</Notice>}
       {hasLoaded && !loading && !reportError && <p className="text-sm text-surface-600">Resultado da última consulta. Se alterar os filtros, carregue o relatório novamente.</p>}
       {/* Results */}
       {selectedReport === 'command-recharges' && data.length > 0 && <div className="grid gap-3 sm:grid-cols-2">

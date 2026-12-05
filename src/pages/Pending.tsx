@@ -1,3 +1,4 @@
+import Notice from '../components/Notice';
 import { useEffect, useState } from 'react';
 import FatCowIcon from '../components/FatCowIcon';
 import { api } from '../lib/api';
@@ -9,7 +10,7 @@ export default function Pending() {
   const [data, setData] = useState<any>(null); const [error, setError] = useState(false);
   const load = () => { setError(false); api.getPending().then(setData).catch(() => setError(true)); };
   useEffect(() => { load(); }, []);
-  if (error && !data) return <div role="alert" className="space-y-3 rounded-sm border bg-white p-8 text-center text-surface-700"><p>Não foi possível carregar as pendências. Confira a conexão e tente novamente.</p><button className="btn-secondary" onClick={load}>Tentar novamente</button></div>;
+  if (error && !data) return <Notice tone="error"><p>Não foi possível carregar as pendências. Confira a conexão e tente novamente.</p><button className="btn-secondary" onClick={load}>Tentar novamente</button></Notice>;
   if (!data) return <div role="status" className="p-8 text-center text-surface-600">Carregando pendências...</div>;
   return <div className="space-y-5"><div><h1 className="text-2xl font-semibold">Central de Pendências</h1><p className="text-sm text-surface-500">{data.counts.total} item(ns) exigem atenção</p></div><div className="grid grid-cols-2 lg:grid-cols-5 gap-3">{[['Transferências', data.counts.transfers], ['Abastecimentos', data.counts.supplies], ['Inventários', data.counts.inventories || 0], ['Impressões', data.counts.printJobs || 0], ['Estoque baixo', data.counts.lowStock]].map(([label, value]) => <div className="rounded-sm border bg-white p-4" key={String(label)}><p className="text-xs text-surface-500">{label}</p><p className="mt-1 text-2xl font-semibold">{value}</p></div>)}</div>
     <PendingSection title="Transferências" icon={'arrow_switch'} to={hasPermission('transfers') ? '/transfers' : undefined}>{data.transfers.map((row: any) => <Row key={row.id} title={productLabel(row.product)} text={`${row.origin.name} → ${row.destination.name}`} status={row.status === 'PENDENTE_APROVACAO' ? 'Aguardando aprovação' : 'Aguardando recebimento'}/>)}</PendingSection>

@@ -1,3 +1,4 @@
+import Notice from '../../components/Notice';
 import { useEffect, useState } from 'react';
 import { FilterBar, Pagination } from '../../components/DataControls';
 import { ContactOption, getRecord, Kind, reportQuery } from './records';
@@ -43,7 +44,7 @@ export function PeriodFields({ from, to, onChange, endDate }: { from: string; to
 
 export { FilterBar, Pagination };
 export function ReadState({ pending, error, onRetry }: { pending: boolean; error?: string; onRetry: () => void }) {
-  if (error) return <p role="alert" className="text-red-700">{error} <button type="button" onClick={onRetry} className="underline">Tentar novamente</button></p>;
+  if (error) return <Notice tone="error">{error} <button type="button" onClick={onRetry} className="underline">Tentar novamente</button></Notice>;
   if (pending) return <p role="status">Carregando...</p>;
   return null;
 }
@@ -53,7 +54,7 @@ export function RecordsTable<T>({ rows, columns, numericColumns = [], row, actio
 }) {
   const cellClass = (index: number) => numericColumns.includes(index) ? 'numeric p-3' : 'p-3';
   return <>
-    <div className="card overflow-x-auto"><table className="w-full min-w-[550px] text-left text-sm">
+    <div className="card sticky-table-scroll" role="region" aria-label="Tabela de lançamentos" tabIndex={0}><table className="w-full min-w-[550px] text-left text-sm">
       <thead className="bg-surface-100"><tr>{columns.map((name, index) => <th scope="col" className={cellClass(index)} key={name}>{name}</th>)}{actions && <th scope="col" className="p-3">Ações</th>}</tr></thead>
       <tbody>{rows.data.map((record, index) => <tr key={(record as { id?: string }).id ?? index} className="border-t">{row(record).map((value, i) => <td className={cellClass(i)} key={i}>{value}</td>)}{actions && <td className="p-3"><div className="flex flex-wrap gap-3">{actions(record)}</div></td>}</tr>)}</tbody>
     </table>{!rows.data.length && <p className="p-5 text-surface-600">Nenhum registro encontrado.</p>}</div>
