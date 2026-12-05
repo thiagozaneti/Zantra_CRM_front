@@ -1,5 +1,5 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { downloadClubReport, pdfDateTime, pdfMoney, type ClubReport } from './clubReportPdf';
+import { productLabel } from './productLabel';
 
 export type ReceiptSale = {
   number: number;
@@ -24,7 +24,7 @@ const methods: Record<string, string> = {
   PIX: 'PIX', DINHEIRO: 'Dinheiro', CARTAO_DEBITO: 'Cartão de débito',
   CARTAO_CREDITO: 'Cartão de crédito', COMANDA: 'Comanda RFID', OUTRO: 'Outro',
 };
-const money = (value: number | string) => Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const money = pdfMoney;
 
 export function receiptRows(sale: ReceiptSale): string[][] {
   return sale.items.map((item, index) => [
@@ -37,44 +37,20 @@ export function receiptRows(sale: ReceiptSale): string[][] {
   ]);
 }
 
-export function downloadSaleReceipt(sale: ReceiptSale) {
-  const doc = new jsPDF('p', 'mm', 'a4');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(17);
-  doc.text('Comprovante de venda', 14, 18);
-  doc.setFontSize(10);
-  doc.text(`Venda #${sale.number}`, 196, 18, { align: 'right' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.text(`Data: ${new Date(sale.createdAt).toLocaleString('pt-BR')}`, 14, 26);
-  doc.text(`Local: ${sale.location.name}`, 14, 32, { maxWidth: 180 });
-  doc.text(`Operador: ${sale.registeredBy.name}`, 14, 38, { maxWidth: 180 });
-  doc.text(`Pagamento: ${methods[sale.paymentMethod] || sale.paymentMethod}`, 14, 44);
+export function saleReceiptReport(sale: ReceiptSale): ClubReport {
   const status = sale.status === 'CONCLUIDA' ? 'Concluída' : 'Estornada';
-  doc.text(`Situação: ${status}`, 196, 44, { align: 'right' });
-  if (sale.customerName) doc.text(`Cliente: ${sale.customerName}`, 14, 50, { maxWidth: 180 });
-
-  autoTable(doc, {
-    startY: sale.customerName ? 56 : 50,
-    head: [['Item', 'Código', 'Descrição', 'Qtde.', 'Unitário', 'Total']],
-    body: receiptRows(sale),
-    theme: 'grid',
-    headStyles: { fillColor: [51, 65, 85], fontSize: 9 },
-    styles: { fontSize: 9, cellPadding: 2.5, overflow: 'linebreak' },
-    columnStyles: { 0: { cellWidth: 13 }, 1: { cellWidth: 28 }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } },
-    margin: { left: 14, right: 14, bottom: 30 },
-  });
-  let y = ((doc as any).lastAutoTable?.finalY || 50) + 10;
-  if (y > 260) { doc.addPage(); y = 20; }
-  doc.setFontSize(10);
-  doc.text(`Subtotal: ${money(sale.subtotal)}`, 196, y, { align: 'right' });
-  doc.text(`Desconto: ${money(sale.discount)}`, 196, y + 7, { align: 'right' });
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
-  doc.text(`Total: ${money(sale.totalAmount)}`, 196, y + 17, { align: 'right' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.text('Comprovante de operação — não é documento fiscal.', 14, 285);
-  doc.save(`comprovante-venda-${sale.number}.pdf`);
+  return {
+    title: `Comprovante de venda nº ${sale.number}`, module: 'Frente de Vendas', fileName: `comprovante-venda-${sale.number}`,
+    details: [`Data: ${pdfDateTime(sale.createdAt)} | Situação: ${status}`, `Local: ${sale.location.name} | Operador: ${sale.registeredBy.name}`,
+      `Pagamento: ${methods[sale.paymentMethod] || sale.paymentMethod}`, ...(sale.customerName ? [`Cliente: ${sale.customerName}`] : []),
+      'Comprovante de operação. Não é documento fiscal.'],
+    sections: [
+      { headers: ['Item', 'Código', 'Descrição', 'Qtde.', 'Unitário', 'Total'], rows: receiptRows(sale), numeric: [3, 4, 5] },
+      { headers: ['Subtotal', 'Desconto', 'Total da venda'], rows: [[money(sale.subtotal), money(sale.discount), money(sale.totalAmount)]], numeric: [0, 1, 2] },
+    ],
+  };
 }
-import { productLabel } from './productLabel';
+
+export function downloadSaleReceipt(sale: ReceiptSale) {
+  return downloadClubReport(saleReceiptReport(sale));
+}

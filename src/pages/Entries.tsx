@@ -1,3 +1,5 @@
+import PdfButton from '../components/PdfButton';
+import { entryPdf } from '../lib/operationPdfs';
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { useToast } from '../components/Toast';
@@ -173,6 +175,7 @@ export default function Entries() {
             <div className="flex items-center justify-between text-xs text-surface-500">
               <span>{new Date(e.createdAt).toLocaleDateString('pt-BR')}</span>
               <span>{e.supplier || ''}</span>
+              <PdfButton label="Recebimento em PDF" report={() => entryPdf(e)} />
             </div>
           </div>
         ))}
@@ -191,6 +194,7 @@ export default function Entries() {
                 <th className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase">Fornecedor</th>
                 <th className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase">NF</th>
                 <th className="text-left px-4 py-3 text-surface-600 font-medium text-xs uppercase">Responsável</th>
+                <th className="px-4 py-3 text-left">PDF</th>
               </tr>
             </thead>
             <tbody>
@@ -203,6 +207,7 @@ export default function Entries() {
                   <td className="px-4 py-3 text-surface-600">{e.supplier || '-'}</td>
                   <td className="px-4 py-3 font-mono text-xs">{e.invoiceNumber || '-'}</td>
                   <td className="px-4 py-3 text-surface-600">{e.receivedBy.name}</td>
+                  <td className="px-4 py-3"><PdfButton label="Recebimento em PDF" report={() => entryPdf(e)} /></td>
                 </tr>
               ))}
             </tbody>

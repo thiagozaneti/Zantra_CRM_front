@@ -163,6 +163,12 @@ export const api = {
   identifyRFIDCard: (cardCode: string, signal?: AbortSignal) => request('/rfid/identify', { method: 'POST', body: JSON.stringify({ cardCode }), signal }),
   getCommands: () => request('/commands'),
   getCommandPurchases: (id: string, page: number) => request(`/commands/${encodeURIComponent(id)}/purchases?page=${page}`),
+  getCommandStatement: (id: string, from: string, to: string) => {
+    const params = new URLSearchParams();
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    return request(`/commands/${encodeURIComponent(id)}/statement?${params}`);
+  },
   createCommand: (cardCode: string, initialValue = 0, paymentMethod?: string) => request('/commands', { method: 'POST', body: JSON.stringify({ cardCode, initialValue, paymentMethod }) }),
   identifyRefundCard: (cardCode: string) => request('/card-refunds/identify', { method: 'POST', body: JSON.stringify({ cardCode }) }),
   getCardRefunds: () => request('/card-refunds'),

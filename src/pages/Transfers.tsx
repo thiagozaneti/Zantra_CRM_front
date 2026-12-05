@@ -1,3 +1,5 @@
+import PdfButton from '../components/PdfButton';
+import { transferPdf } from '../lib/operationPdfs';
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { useToast } from '../components/Toast';
@@ -198,7 +200,7 @@ export default function Transfers() {
               <span>{new Date(t.createdAt).toLocaleDateString('pt-BR')}</span>
               <span>{t.withdrawnBy.name}</span>
             </div>
-            <div className="mt-2 text-xs font-medium">{statusLabel[t.status] || t.status}</div>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium">{statusLabel[t.status] || t.status}<PdfButton label="Baixar PDF" report={() => transferPdf(t, statusLabel[t.status] || t.status)} /></div>
           </div>
         ))}
       </div>
@@ -230,6 +232,7 @@ export default function Transfers() {
                   <td className="px-4 py-3 text-surface-600">{t.withdrawnBy.name}</td>
                   <td className="px-4 py-3 text-surface-600">{t.receivedBy.name}</td>
                   <td className="px-4 py-3"><div className="text-xs mb-1">{statusLabel[t.status] || t.status}</div><div className="flex gap-2">
+                    <PdfButton label="Baixar PDF" report={() => transferPdf(t, statusLabel[t.status] || t.status)} />
                     {t.status === 'PENDENTE_APROVACAO' && canApprove && <><button className="text-emerald-600" onClick={() => runAction('approve', t)}>Aprovar</button><button className="text-red-600" onClick={() => runAction('reject', t)}>Rejeitar</button></>}
                     {t.status === 'PENDENTE_CONFIRMACAO' && canConfirm && <button className="text-brand-600" onClick={() => runAction('confirm', t)}>Confirmar</button>}
                     {t.status === 'CONCLUIDA' && canReverse && <button className="text-red-600" onClick={() => runAction('reverse', t)}>Estornar</button>}

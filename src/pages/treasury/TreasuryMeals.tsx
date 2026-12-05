@@ -9,7 +9,7 @@ import { hasActionPermission } from '../../components/Layout';
 import { createUuid } from '../../lib/uuid';
 import { ContactSelect, FilterBar, PeriodFields, ReadState, RecordsTable, useContactOptions, useRecords } from './RecordControls';
 import { getRecord, Meal, MealReport, reportQuery, settlements, writeRecord } from './records';
-import { currency, currentDate, downloadTreasuryReport, formatDate, inputMoney, isLocked, treasuryApi } from './treasuryApi';
+import { currency, currentDate, formatDate, inputMoney, isLocked, treasuryApi } from './treasuryApi';
 import { useTreasuryAction } from './useTreasuryAction';
 
 const path = '/treasury/meals';
@@ -43,7 +43,7 @@ function groupedRows(rows: Meal[], group: Group) {
 export default function TreasuryMeals({ report = false }: { report?: boolean }) {
   const today = currentDate();
   const [params, setParams] = useSearchParams();
-  const initial = { from: params.get('from') ?? `${today.slice(0, 7)}-01`, to: params.get('to') ?? today, contactId: params.get('contactId') || '', mode: params.get('mode') || '', group: params.get('group') || 'date' };
+  const initial = { from: params.get('from') ?? `${today.slice(0, 7)}-01`, to: params.get('to') ?? today, contactId: params.get('contactId') || '', mode: params.get('mode') || '', group: params.get('group') || (report ? 'employee' : 'date') };
   const [filters, setFilters] = useState(initial);
   const [version, setVersion] = useState(0);
   const [form, setForm] = useState<Form | null>(null);
@@ -94,10 +94,14 @@ export default function TreasuryMeals({ report = false }: { report?: boolean }) 
     const group = (used.get('group') || 'date') as Group;
     const from = used.get('from'); const to = used.get('to');
     const mode = used.get('mode') as Meal['settlement'] | null;
-    const employee = contacts.data?.find((row) => row.id === used.get('contactId'))?.name ?? 'Todos';
-    await downloadTreasuryReport('Relatório de vale-refeição',
-      `De: ${from ? formatDate(from) : 'sem limite'} | Até: ${to ? formatDate(to) : 'sem limite'} | Funcionário: ${employee}`,
-      columns, groupedRows(data.data, group), [`Organização: ${groups[group]} | Incluir: ${mode ? settlements[mode] : 'Tudo'}`, `Marmitas: ${data.meals} | Total: ${currency(data.totalAmount)}`]);
+    const contactId = used.get('contactId');
+    const employee = contacts.data?.find((row) => row.id === contactId)?.name ??
+      data.data.find((row) => row.contactId === contactId)?.contactName ?? (contactId ? 'Funcionário selecionado' : 'Todos os funcionários');
+    const { downloadMealPdf } = await import('./mealPdf');
+    await downloadMealPdf(data.data, {
+      group, employee, mode: mode ? settlements[mode] : 'Tudo (a descontar e já pago)',
+      period: displayPeriod(from || '', to || '') || 'Sem limite',
+    });
   });
   const blocked = form && ((!!form.date && isLocked(form.date, limit)) || (!!editing && isLocked(editing.date, limit)));
   const jobTitle = form?.contactId === editing?.contactId ? editing?.jobTitle : contacts.data?.find((row) => row.id === form?.contactId)?.jobTitle;
@@ -124,7 +128,7 @@ export default function TreasuryMeals({ report = false }: { report?: boolean }) 
       <label className="grid gap-1 text-sm">O que incluir<select value={filters.mode} onChange={(event) => setFilters({ ...filters, mode: event.target.value })}><option value="">Tudo</option>{Object.entries(settlements).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
       {report && <label className="grid gap-1 text-sm">Organizar por<select value={filters.group} onChange={(event) => setFilters({ ...filters, group: event.target.value })}>{Object.entries(groups).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>}
       <button className="btn-secondary" disabled={busy}>{report ? 'Gerar relatório' : 'Buscar'}</button>
-      {report && <button type="button" className="btn-secondary" disabled={busy || !reportPreview} onClick={() => void exportReport()}><FatCowIcon name="printer" size={16}/>Imprimir (PDF)</button>}
+      {report && <button type="button" className="btn-secondary" disabled={busy || !reportPreview} onClick={() => void exportReport()}><FatCowIcon name="page_white_get" size={16}/>Exportar PDF</button>}
     </FilterBar></form>
     {reportPreview && report && <section className="space-y-3" aria-label="Resultado do relatório">
       <p className="font-semibold">Marmitas: {reportPreview.data.meals} · Total: {currency(reportPreview.data.totalAmount)}</p>

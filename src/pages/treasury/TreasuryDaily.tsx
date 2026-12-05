@@ -8,10 +8,8 @@ import { hasActionPermission } from '../../components/Layout';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { createUuid } from '../../lib/uuid';
 import { useTreasuryAction } from './useTreasuryAction';
-import { DailyInput, DailyPage, DailyRow, Point, currency, currentDate, downloadTreasuryReport, formatDate, inputMoney, isLocked, treasuryApi } from './treasuryApi';
-
-const headers = ['Data', 'Ponto de venda', 'Bandeira', 'Total'];
-const cells = (row: DailyRow) => [formatDate(row.date), row.location.name, row.brand, currency(row.amount)];
+import { DailyInput, DailyPage, DailyRow, Point, currency, currentDate, formatDate, inputMoney, isLocked, treasuryApi } from './treasuryApi';
+import { dailyCells as cells, dailyHeaders as headers, dailyReport } from './consolidatedPdf';
 const brands = ['VISA', 'MASTERCARD', 'ELO', 'AMERICAN EXPRESS', 'HIPERCARD'];
 type DailyForm = DailyInput & { id: string; editing: boolean; originalDate: string };
 
@@ -92,9 +90,9 @@ export default function TreasuryDaily() {
   });
   const report = () => run(async () => {
     const data = await treasuryApi.daily(reportParams(from, to, locationId, brand), true);
-    const point = points.find((item) => item.id === locationId)?.name ?? (locationId ? 'Ponto selecionado' : 'Todos');
-    await downloadTreasuryReport('Relatório de valores diários', `Período: ${formatDate(from)} a ${formatDate(to)}`,
-      headers, data.data.map(cells), [`Ponto: ${point} | Bandeira: ${brand || 'Todas'}`, `Total do período: ${currency(data.totalAmount)}`]);
+    const point = points.find((item) => item.id === locationId)?.name ?? (locationId ? data.data[0]?.location.name || 'Ponto selecionado' : 'Todos');
+    const { downloadClubReport } = await import('../../lib/clubReportPdf');
+    await downloadClubReport(dailyReport(data, [`Período: ${formatDate(from)} a ${formatDate(to)}`, `Ponto: ${point} | Bandeira: ${brand || 'Todas'}`]));
   });
   const blocked = form && (isLocked(form.date, limit) || (form.editing && isLocked(form.originalDate, limit)));
   const pointName = points.find((point) => point.id === locationId)?.name;

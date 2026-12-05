@@ -1,3 +1,5 @@
+import PdfButton from '../components/PdfButton';
+import { reservationPdf } from '../lib/operationPdfs';
 import Notice from '../components/Notice';
 import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 import FatCowIcon from '../components/FatCowIcon';
@@ -1206,6 +1208,7 @@ export default function Kiosks() {
               {detail.paymentMode === "SIMULADO" ? "· pagamento simulado" : ""}
             </p>
             {actions(detail)}
+            <PdfButton label="Reserva em PDF" report={() => reservationPdf(detail)} />
             <p className="text-xs text-surface-500">
               Ativação e conclusão respeitam o período; alterações exigem
               justificativa e não reabrem reservas encerradas.

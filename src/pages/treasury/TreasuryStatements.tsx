@@ -9,9 +9,10 @@ import { hasActionPermission } from '../../components/Layout';
 import { api } from '../../lib/api';
 import { createUuid } from '../../lib/uuid';
 import { ContactSelect, FilterBar, PeriodFields, ReadState, RecordsTable, useContactOptions, useRecords } from './RecordControls';
-import { ExpenseInput, getRecord, ItemInput, Receipt, reportQuery, Statement, StatementDetail, writeRecord } from './records';
+import { emptyReceiptDetails, ExpenseInput, getRecord, ItemInput, Receipt, receiptDetailsPayload, reportQuery, Statement, StatementDetail, writeRecord } from './records';
+import ReceiptFields from './ReceiptFields';
 import { downloadReceipt } from './documents';
-import { currency, currentDate, downloadTreasuryReport, formatDate, inputMoney, isLocked, Page, treasuryApi } from './treasuryApi';
+import { currency, currentDate, formatDate, inputMoney, isLocked, Page, treasuryApi } from './treasuryApi';
 import { useTreasuryAction } from './useTreasuryAction';
 
 const path = '/treasury/statements';
@@ -31,11 +32,12 @@ export default function TreasuryStatements() {
   const [params, setParams] = useSearchParams();
   const { busy, run, showToast } = useTreasuryAction();
   const { prompt } = useConfirm();
-  const [filters, setFilters] = useState({ from: params.get('from') || '', to: params.get('to') || '', contactId: params.get('contactId') || '' });
+  const [filters, setFilters] = useState({ from: params.get('from') || '', to: params.get('to') || '', contactId: params.get('contactId') || '', status: params.get('status') || '' });
   const [form, setForm] = useState<Form | null>(null);
   const [opened, setOpened] = useState<StatementDetail | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [receiptDate, setReceiptDate] = useState(currentDate);
+  const [receiptDetails, setReceiptDetails] = useState(emptyReceiptDetails);
   const receiptAttempt = useRef(createUuid());
   const [limit, setLimit] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
@@ -53,7 +55,7 @@ export default function TreasuryStatements() {
 
   const open = (row: Statement) => run(async () => {
     const detail = await getRecord<StatementDetail>(`${path}/${row.id}`);
-    setOpened(detail); setForm(null); receiptAttempt.current = createUuid(); setReceiptDate(currentDate());
+    setOpened(detail); setForm(null); receiptAttempt.current = createUuid(); setReceiptDate(currentDate()); setReceiptDetails(emptyReceiptDetails());
   });
 
   const edit = (row?: StatementDetail) => {
@@ -131,10 +133,20 @@ export default function TreasuryStatements() {
       <Summary values={sums(opened)} rate={opened.rate}/>
       <div className="flex flex-wrap gap-2">
         <button className="btn-secondary" disabled={busy} onClick={() => void run(async () => {
-          await downloadTreasuryReport(`Prestação de contas nº ${opened.number}`, `${opened.contactName} | ${formatDate(opened.start)} a ${formatDate(opened.end)} | ${status(opened)}`,
-            ['Produto', 'Unidade', 'Quantidade', 'Unitário', 'Total'], opened.items.map((item) => [item.productName, item.unit, item.quantity, currency(item.unitPrice), currency(item.total)]),
-            sumLabels.map((name, i) => `${name}: ${sums(opened)[i]}`),
-            opened.expenses.map((row) => [row.description, currency(row.amount)]));
+          const { downloadClubReport, pdfQuantity } = await import('../../lib/clubReportPdf');
+          await downloadClubReport({
+            title: `Prestação de contas nº ${opened.number}`, module: 'Tesouraria', fileName: `prestacao-${opened.number}`,
+            details: [`Arrendatário: ${opened.contactName} | Situação: ${status(opened)}`,
+              `Período: ${formatDate(opened.start)} a ${formatDate(opened.end)} | Arrendamento: ${pdfQuantity(opened.rate)}%`,
+              'O valor a pagar não comprova pagamento.'],
+            sections: [
+              { headers: ['Produto', 'Unidade', 'Quantidade', 'Unitário', 'Total'], numeric: [2, 3, 4], rows: opened.items.map((item) => [
+                item.productName + (item.product.deletedAt ? ' (produto excluído)' : ''), item.unit, pdfQuantity(item.quantity), currency(item.unitPrice), currency(item.total),
+              ]) },
+              ...(opened.expenses.length ? [{ title: 'Despesas adicionais', headers: ['Despesa', 'Valor'], numeric: [1], rows: opened.expenses.map((row) => [row.description, currency(row.amount)]) }] : []),
+              { title: 'Resumo financeiro', headers: ['Descrição', 'Valor'], numeric: [1], rows: sumLabels.map((name, i) => [name, sums(opened)[i]]) },
+            ],
+          });
         })}><FatCowIcon name="printer" size={16}/>Imprimir prestação (PDF)</button>
         {canReadReceipt && opened.receipts.length > 0 && <Link className="btn-secondary" to={`/treasury/receipts?id=${opened.receipts[0].id}`}>Abrir recibo nº {opened.receipts[0].number}</Link>}
         {!opened.cancelledAt && !opened.receipts.length && !isLocked(opened.start, limit) && <>
@@ -148,19 +160,33 @@ export default function TreasuryStatements() {
         <button className="btn-secondary" onClick={() => setOpened(null)} disabled={busy}>Voltar à listagem</button>
       </div>
       {canIssue && !opened.cancelledAt && !opened.receipts.length && !isLocked(opened.start, limit) && Number(opened.net) > 0 &&
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void run(async () => {
-          const receipt = await writeRecord<Receipt>('/treasury/receipts', 'POST', { id: receiptAttempt.current, statementId: opened.id, date: receiptDate });
+        <form className="grid gap-3 border-t border-surface-200 pt-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); void run(async () => {
+          const receipt = await writeRecord<Receipt>('/treasury/receipts', 'POST', { id: receiptAttempt.current, statementId: opened.id, date: receiptDate, ...receiptDetailsPayload(receiptDetails) });
           setOpened({ ...opened, receipts: [{ id: receipt.id, number: receipt.number }] });
           showToast('success', `Recibo nº ${receipt.number} emitido.`);
           await downloadReceipt(receipt);
         }); }}><label className="grid gap-1 text-sm">Data do recibo<input type="date" required value={receiptDate} onChange={(event) => setReceiptDate(event.target.value)}/></label>
-          <button className="btn-primary" disabled={busy || isLocked(receiptDate, limit)}>Emitir e imprimir recibo</button></form>}
+          <ReceiptFields value={receiptDetails} onChange={setReceiptDetails} />
+          <div className="sm:col-span-2"><button className="btn-primary" disabled={busy || isLocked(receiptDate, limit)}>Emitir e baixar recibo (PDF)</button></div></form>}
     </section>}
     {!opened && !form && <>
       <form onSubmit={(event) => { event.preventDefault(); setParams(reportQuery(filters)); }}><FilterBar>
         <PeriodFields {...filters} endDate onChange={(field, value) => setFilters({ ...filters, [field]: value })}/>
         <ContactSelect label="Arrendatário" options={contacts.data || []} value={filters.contactId} onChange={(contactId) => setFilters({ ...filters, contactId })}/>
+        <label className="grid gap-1 text-sm">Situação<select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })}><option value="">Todas</option><option value="active">Vigentes</option><option value="cancelled">Canceladas</option></select></label>
         <button className="btn-secondary">Buscar</button>
+        <button type="button" className="btn-secondary" disabled={busy || !list.data} onClick={() => void run(async () => {
+          const data = await getRecord<Page<Statement>>(`${path}/report`, params);
+          const { statementReport } = await import('./consolidatedPdf');
+          const { downloadClubReport } = await import('../../lib/clubReportPdf');
+          const contact = params.get('contactId');
+          const person = contacts.data?.find((item) => item.id === contact)?.name || (contact ? data.data[0]?.contactName || 'Selecionado' : 'Todos');
+          const chosen = params.get('status');
+          await downloadClubReport(statementReport(data.data, [
+            `Encerramento do período: ${displayPeriod(params.get('from') || '', params.get('to') || '') || 'Sem limite'}`,
+            `Arrendatário: ${person} | Situação: ${chosen === 'active' ? 'Vigentes' : chosen === 'cancelled' ? 'Canceladas' : 'Todas'}`,
+          ]));
+        })}><FatCowIcon name="page_white_get" size={16}/>Consolidado em PDF</button>
       </FilterBar></form>
       <ReadState pending={!list.data} error={list.error} onRetry={reload}/>
       {list.data && <RecordsTable rows={list.data} filters={[displayPeriod(params.get('from') || '', params.get('to') || ''), params.has('contactId') && (contacts.data?.find((item) => item.id === params.get('contactId'))?.name || 'Arrendatário selecionado')].filter((item): item is string => !!item)} columns={['Nº', 'Arrendatário', 'Período', 'Valor geral', 'Valor a pagar', 'Situação']} numericColumns={[3, 4]}

@@ -8,7 +8,7 @@ import { FilterBar, ReadState, RecordsTable, useRecords } from './treasury/Recor
 import { Page } from './treasury/treasuryApi';
 import { useTreasuryAction } from './treasury/useTreasuryAction';
 
-const blank = { name: '', document: '', employee: false, supplier: false, tenant: false, jobTitle: '', userId: null, active: true };
+const blank = { name: '', document: '', address: '', phone: '', employee: false, supplier: false, tenant: false, jobTitle: '', userId: null, active: true };
 const types = Object.keys(kinds) as Kind[];
 
 export default function Contacts() {
@@ -33,11 +33,13 @@ export default function Contacts() {
     <PageHeader title="Cadastros compartilhados" description="Funcionários, fornecedores e arrendatários em um só cadastro."
       actions={canWrite && <button className="btn-primary" onClick={() => edit()} disabled={busy}><FatCowIcon name="add" size={16}/>Novo cadastro</button>} />
     {form && <form className="card grid gap-3 p-4 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); void run(async () => {
-      await writeRecord(form.id ? `/contacts/${form.id}` : '/contacts', form.id ? 'PUT' : 'POST', { ...form, document: form.document ?? '', jobTitle: form.jobTitle ?? '' });
+      await writeRecord(form.id ? `/contacts/${form.id}` : '/contacts', form.id ? 'PUT' : 'POST', { ...form, document: form.document ?? '', jobTitle: form.jobTitle ?? '', address: form.address ?? '', phone: form.phone ?? '' });
       setForm(null); reload(); showToast('success', 'Cadastro salvo.');
     }); }}>
       <label className="grid gap-1 text-sm">Nome<input required maxLength={200} value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })}/></label>
       <label className="grid gap-1 text-sm">CPF ou CNPJ (opcional)<input maxLength={30} value={form.document ?? ''} onChange={(event) => setForm({ ...form, document: event.target.value })}/></label>
+      <label className="grid gap-1 text-sm">Endereço (opcional)<input maxLength={300} value={form.address ?? ''} onChange={(event) => setForm({ ...form, address: event.target.value })}/></label>
+      <label className="grid gap-1 text-sm">Telefone (opcional)<input type="tel" maxLength={30} value={form.phone ?? ''} onChange={(event) => setForm({ ...form, phone: event.target.value })}/></label>
       <fieldset className="flex flex-wrap gap-3 sm:col-span-2"><legend className="mb-1 text-sm">Tipo de cadastro</legend>{types.map((type) => <label key={type} className="flex items-center gap-1 text-sm"><input type="checkbox" checked={form[type]} onChange={(event) => setForm({ ...form, [type]: event.target.checked, userId: type === 'employee' && !event.target.checked ? null : form.userId })}/>{kinds[type]}</label>)}</fieldset>
       {form.employee && <>
         <label className="grid gap-1 text-sm">Função<input maxLength={120} value={form.jobTitle ?? ''} onChange={(event) => setForm({ ...form, jobTitle: event.target.value })}/></label>

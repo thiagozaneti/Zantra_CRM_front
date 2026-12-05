@@ -354,8 +354,9 @@ export default function Sales() {
 }
 
 function SaleActions({ sale, canReverse, printing, bound, onReprint, onReverse }: { sale: any; canReverse: boolean; printing: boolean; bound: boolean; onReprint: (sale: any) => Promise<void>; onReverse: (sale: any) => Promise<void> }) {
+  const { showToast } = useToast();
   return <span className="flex flex-wrap gap-1.5">
-    <button type="button" aria-label={`Baixar PDF da venda ${sale.number}`} className="btn-secondary px-2 py-1" onClick={() => downloadSaleReceipt(sale)}><FatCowIcon name="page_white_get" size={16}/>Baixar PDF</button>
+    <button type="button" aria-label={`Baixar PDF da venda ${sale.number}`} className="btn-secondary px-2 py-1" onClick={() => void downloadSaleReceipt(sale).catch(() => showToast('error', 'Não foi possível gerar o comprovante.'))}><FatCowIcon name="page_white_get" size={16}/>Baixar PDF</button>
     <button type="button" disabled={printing || !bound} aria-label={`Reimprimir venda ${sale.number}`} className="btn-secondary px-2 py-1" onClick={() => void onReprint(sale)}><FatCowIcon name="printer" size={16}/>Reimprimir</button>
     {canReverse && sale.status === 'CONCLUIDA' && <button type="button" aria-label={`Estornar venda ${sale.number}`} className="btn-secondary px-2 py-1 text-red-700" onClick={() => void onReverse(sale)}><FatCowIcon name="arrow_undo" size={16}/>Estornar</button>}
   </span>;

@@ -3,10 +3,11 @@ import { displayPeriod, emptyResults, ResultsSummary } from '../components/DataC
 import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import FatCowIcon from '../components/FatCowIcon';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 import { hasActionPermission } from '../components/Layout';
+import PdfButton from '../components/PdfButton';
+import { type ClubReport, pdfMoney, pdfQuantity } from '../lib/clubReportPdf';
+import { centsCurrency, toCents } from './treasury/pdfMoney';
 
 const reportTypes = [
   { id: 'entries', label: 'Entradas' },
@@ -28,6 +29,13 @@ const numericColumnsByReport: Record<string, number[]> = {
   'product-history': [4, 5, 6], 'employee-movements': [4, 5, 6], adjustments: [4, 5, 6],
   'command-recharges': [4, 5, 6], 'card-refunds': [4, 5, 6], inventories: [4, 5, 6, 7],
 };
+const productLabelReports = ['entries', 'transfers', 'product-history', 'stock', 'adjustments', 'consumption', 'sales'];
+const locationReports = ['entries', 'stock', 'adjustments', 'consumption', 'sales', 'inventories'];
+const operatorReports = ['employee-movements', 'adjustments', 'sales', 'command-recharges', 'card-refunds'];
+const paymentReports = ['command-recharges', 'card-refunds'];
+const salePayments: Record<string, string> = { ...rechargePaymentMethods, COMANDA: 'Comanda RFID', OUTRO: 'Outro' };
+const transferStatuses: Record<string, string> = { PENDENTE_APROVACAO: 'Aguardando aprovação', PENDENTE_CONFIRMACAO: 'Aguardando confirmação',
+  CONCLUIDA: 'Concluída', ESTORNADA: 'Estornada', REJEITADA: 'Rejeitada' };
 
 export default function Reports() {
   const canExport = hasActionPermission('reports:export');
@@ -47,6 +55,11 @@ export default function Reports() {
   const [locationId, setLocationId] = useState('');
   const [userId, setUserId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('');
+  const allowsPeriod = selectedReport !== 'stock';
+  const allowsProduct = productLabelReports.includes(selectedReport);
+  const allowsLocation = locationReports.includes(selectedReport);
+  const allowsOperator = operatorReports.includes(selectedReport);
+  const allowsPayment = paymentReports.includes(selectedReport);
 
   useEffect(() => { loadRefs(); }, []);
 
@@ -68,23 +81,23 @@ export default function Reports() {
       setLoading(true);
       setReportError('');
       const params = new URLSearchParams();
-      if (startDate) params.set('startDate', startDate);
-      if (endDate) params.set('endDate', endDate);
-      if (productId) params.set('productId', productId);
-      if (locationId) params.set('locationId', locationId);
-      if (userId) params.set('userId', userId);
-      if (['command-recharges', 'card-refunds'].includes(selectedReport) && paymentMethod) params.set('paymentMethod', paymentMethod);
+      if (allowsPeriod && startDate) params.set('startDate', startDate);
+      if (allowsPeriod && endDate) params.set('endDate', endDate);
+      if (allowsProduct && productId) params.set('productId', productId);
+      if (allowsLocation && locationId) params.set('locationId', locationId);
+      if (allowsOperator && userId) params.set('userId', userId);
+      if (allowsPayment && paymentMethod) params.set('paymentMethod', paymentMethod);
       if (selectedReport === 'employee-movements') params.set('userId', userId);
 
       const result = await api.getReport(selectedReport, params.toString());
       setData(Array.isArray(result) ? result : []);
       setAppliedFilters([
-        displayPeriod(startDate, endDate),
-        productId && `Produto: ${products.find((item) => item.id === productId)?.name || 'selecionado'}`,
-        locationId && (locations.find((item) => item.id === locationId)?.name || 'Local selecionado'),
-        userId && `Responsável: ${users.find((item) => item.id === userId)?.name || 'selecionado'}`,
+        allowsPeriod && displayPeriod(startDate, endDate),
+        params.has('productId') && `Produto: ${products.find((item) => item.id === productId)?.name || 'selecionado'}`,
+        params.has('locationId') && `Local: ${locations.find((item) => item.id === locationId)?.name || 'selecionado'}`,
+        userId && params.has('userId') && `Responsável: ${users.find((item) => item.id === userId)?.name || 'selecionado'}`,
         params.has('paymentMethod') && `Pagamento: ${rechargePaymentMethods[paymentMethod] || paymentMethod}`,
-      ].filter(Boolean));
+      ].filter((filter): filter is string => typeof filter === 'string' && filter.length > 0));
       setHasLoaded(true);
     } catch (err: any) { console.error(err); setData([]); setReportError('Não foi possível carregar o relatório. Confira os filtros e tente novamente.'); }
     finally { setLoading(false); }
@@ -171,27 +184,30 @@ export default function Reports() {
     });
   };
 
-  const exportPDF = () => {
-    if (data.length === 0) return;
-
-    const doc = new jsPDF('l', 'mm', 'a4');
-    const headers = getHeaders();
-    const rows = getRows();
-
-    doc.setFontSize(16);
-    doc.text(`Relatório - ${reportTypes.find(r => r.id === selectedReport)?.label}`, 14, 15);
-    doc.setFontSize(10);
-    doc.text(`Gerado em: ${new Date().toLocaleDateString('pt-BR')} ${new Date().toLocaleTimeString('pt-BR')}`, 14, 22);
-
-    autoTable(doc, {
-      head: [headers],
-      body: rows,
-      startY: 28,
-      styles: { fontSize: 8 },
-      headStyles: { fillColor: [37, 99, 235] },
-    });
-
-    doc.save(`${selectedReport}_${new Date().toISOString().split('T')[0]}.pdf`);
+  const exportPDF = (): ClubReport => {
+    const numeric = numericColumnsByReport[selectedReport] ?? [];
+    const details = [`Registros: ${data.length}`, ...appliedFilters];
+    const rows = getRows().map((row) => row.map((value, index) => {
+      if (selectedReport === 'sales' && index === 4) return salePayments[value] || value;
+      if (selectedReport === 'sales' && numeric.includes(index)) return pdfMoney(value);
+      if (numeric.includes(index) && typeof value === 'number') return pdfQuantity(value);
+      return value;
+    }));
+    const total = (records: any[], key: string) => centsCurrency(records.reduce((sum, row) => sum + toCents(String(row[key]).replace(/^-/, '')), 0n));
+    if (selectedReport === 'sales') {
+      const completed = data.filter((row) => row.status === 'CONCLUIDA');
+      details.push(`Vendas concluídas: ${completed.length} | Total das vendas concluídas: ${total(completed, 'totalAmount')}`);
+      if (appliedFilters.some((filter) => filter.startsWith('Produto:'))) details.push('O filtro seleciona vendas que contêm o produto. O total corresponde às vendas inteiras.');
+    }
+    if (selectedReport === 'command-recharges') details.push(`Total carregado: ${total(data, 'movedValue')}`);
+    if (selectedReport === 'card-refunds') details.push(`Total devolvido: ${total(data, 'movedValue')}`);
+    return {
+      title: `Relatório - ${reportTypes.find((item) => item.id === selectedReport)?.label}`,
+      module: 'Relatórios', fileName: `${selectedReport}-${new Date().toISOString().slice(0, 10)}`,
+      details: appliedFilters.length ? details : [...details, 'Sem filtros adicionais.'], landscape: true,
+      sections: [{ headers: selectedReport === 'transfers' ? [...getHeaders(), 'Situação'] : getHeaders(),
+        rows: selectedReport === 'transfers' ? rows.map((row, index) => [...row, transferStatuses[data[index].status] || data[index].status || '-']) : rows, numeric }],
+    };
   };
 
   const exportExcel = () => {
@@ -273,15 +289,15 @@ export default function Reports() {
       <div className="card">
         <div className="card-body">
           <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
-            <div>
+            {allowsPeriod && <div>
               <label htmlFor="report-start" className="block text-xs font-medium text-surface-500 mb-1.5">Data inicial</label>
               <input id="report-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full" />
-            </div>
-            <div>
+            </div>}
+            {allowsPeriod && <div>
               <label htmlFor="report-end" className="block text-xs font-medium text-surface-500 mb-1.5">Data final</label>
               <input id="report-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full" />
-            </div>
-            {(selectedReport === 'entries' || selectedReport === 'product-history' || selectedReport === 'stock' || selectedReport === 'consumption' || selectedReport === 'sales') && (
+            </div>}
+            {allowsProduct && (
               <div>
                 <label htmlFor="report-product" className="block text-xs font-medium text-surface-500 mb-1.5">Produto</label>
                 <select id="report-product" value={productId} onChange={(e) => setProductId(e.target.value)} className="w-full">
@@ -290,7 +306,7 @@ export default function Reports() {
                 </select>
               </div>
             )}
-            {(selectedReport === 'entries' || selectedReport === 'stock' || selectedReport === 'adjustments' || selectedReport === 'consumption' || selectedReport === 'sales') && (
+            {allowsLocation && (
               <div>
                 <label htmlFor="report-location" className="block text-xs font-medium text-surface-500 mb-1.5">Local</label>
                 <select id="report-location" value={locationId} onChange={(e) => setLocationId(e.target.value)} className="w-full">
@@ -299,7 +315,7 @@ export default function Reports() {
                 </select>
               </div>
             )}
-            {(selectedReport === 'employee-movements' || selectedReport === 'adjustments' || selectedReport === 'sales' || selectedReport === 'command-recharges' || selectedReport === 'card-refunds') && (
+            {allowsOperator && (
               <div>
                 <label htmlFor="report-user" className="block text-xs font-medium text-surface-500 mb-1.5">Funcionário</label>
                 <select id="report-user" value={userId} onChange={(e) => setUserId(e.target.value)} className="w-full">
@@ -308,7 +324,7 @@ export default function Reports() {
                 </select>
               </div>
             )}
-            {(selectedReport === 'command-recharges' || selectedReport === 'card-refunds') && (
+            {allowsPayment && (
               <div>
                 <label htmlFor="report-payment" className="block text-xs font-medium text-surface-500 mb-1.5">Forma de pagamento</label>
                 <select id="report-payment" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full">
@@ -324,12 +340,9 @@ export default function Reports() {
               {loading ? 'Carregando...' : 'Carregar Relatório'}
             </button>
             <button className="btn-secondary" disabled={loading} onClick={() => { setStartDate(''); setEndDate(''); setProductId(''); setLocationId(''); setUserId(''); setPaymentMethod(''); setData([]); setReportError(''); setHasLoaded(false); }}>Limpar filtros</button>
-            {canExport && data.length > 0 && (
+            {canExport && !loading && data.length > 0 && (
               <>
-                <button onClick={exportPDF} className="btn-secondary flex items-center gap-2">
-                  <FatCowIcon name="download" size={16} />
-                  Exportar PDF
-                </button>
+                <PdfButton label="Exportar PDF" report={exportPDF}/>
                 <button onClick={exportExcel} className="btn-secondary flex items-center gap-2">
                   <FatCowIcon name="page_excel" size={16} />
                   Exportar Excel

@@ -8,16 +8,8 @@ import { hasActionPermission } from '../../components/Layout';
 import { useConfirm } from '../../components/ConfirmDialog';
 import { useTreasuryAction } from './useTreasuryAction';
 import { createUuid } from '../../lib/uuid';
-import { CashInput, CashPage, CashRow, currency, currentDate, downloadTreasuryReport, formatDate, inputMoney, isLocked, treasuryApi } from './treasuryApi';
-
-const headers = ['Data', 'Histórico', 'Complemento', 'Entrada', 'Saída', 'Saldo'];
-const cells = (row: CashRow) => [formatDate(row.date), row.description, row.complement || '—',
-  row.direction === 'ENTRADA' ? currency(row.amount) : '—',
-  row.direction === 'SAIDA' ? currency(row.amount) : '—', currency(row.balance)];
-const monthTotals = (result: CashPage) => [
-  ['Saldo anterior', result.summary.opening], ['Entradas do mês', result.summary.incoming],
-  ['Saídas do mês', result.summary.outgoing], ['Saldo final do mês', result.summary.closing],
-];
+import { CashInput, CashPage, CashRow, currency, currentDate, formatDate, inputMoney, isLocked, treasuryApi } from './treasuryApi';
+import { cashCells as cells, cashHeaders as headers, cashMonthTotals as monthTotals, cashReport } from './consolidatedPdf';
 
 export default function TreasuryCash() {
   const [params, setParams] = useSearchParams();
@@ -67,11 +59,10 @@ export default function TreasuryCash() {
     reload((value) => value + 1);
     showToast('success', 'Lançamento cancelado.');
   });
-  const report = () => run(async () => {
-    const data = await treasuryApi.cash(new URLSearchParams({ month, search }), true);
-    const period = `Mês: ${month.split('-').reverse().join('/')}${search ? ` | Busca: ${search}` : ''}`;
-    await downloadTreasuryReport('Relatório do cofre', period, headers, data.data.map(cells),
-      monthTotals(data).map(([name, value]) => `${name}: ${currency(value)}`));
+  const report = (conference = false) => run(async () => {
+    const data = await treasuryApi.cash(new URLSearchParams({ month, search: conference ? '' : search }), true);
+    const { downloadClubReport } = await import('../../lib/clubReportPdf');
+    await downloadClubReport(cashReport(data, month, search, conference));
   });
   const blocked = form && (isLocked(form.date, limit) || (form.editing && isLocked(form.originalDate, limit)));
   const monthDate = new Date(`${month}-01T12:00:00`);
@@ -96,6 +87,7 @@ export default function TreasuryCash() {
         <label className="grid gap-1 text-sm">Buscar lançamento<input placeholder="Histórico ou complemento" maxLength={120} value={filters.search} onChange={(event) => setFilters({ ...filters, search: event.target.value })}/></label>
         <button className="btn-secondary">Buscar</button>
         <button type="button" className="btn-secondary" disabled={busy || !result} onClick={() => void report()}><FatCowIcon name="page_white_get" size={16}/>Relatório em PDF</button>
+        <button type="button" className="btn-secondary" disabled={busy || !result} onClick={() => void report(true)}><FatCowIcon name="page_white_get" size={16}/>Conferência em PDF</button>
       </FilterBar>
     </form>
     {error && <Notice tone="error">{error} <button className="underline" onClick={() => reload((value) => value + 1)}>Tentar novamente</button></Notice>}

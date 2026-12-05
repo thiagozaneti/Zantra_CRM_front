@@ -6,10 +6,9 @@ import { useToast } from './Toast';
 import { hasActionPermission } from './Layout';
 import { emptyResults, Pagination, ResultsSummary } from './DataControls';
 import { useRFIDReader } from '../hooks/useRFIDReader';
+import PdfButton from './PdfButton';
+import { commandMovements as movementLabels, commandPayments as paymentMethodLabels, commandStatementPdf, commandStatuses as statusLabels } from '../lib/operationPdfs';
 
-const statusLabels: Record<string, string> = { ATIVA: 'Ativa', BLOQUEADA: 'Bloqueada', ENCERRADA: 'Encerrada' };
-const movementLabels: Record<string, string> = { RECARGA: 'Recarga', AJUSTE: 'Ajuste', ZERAGEM: 'Zeragem', CONSUMO: 'Consumo', ESTORNO: 'Estorno de venda', DEVOLUCAO: 'Devolução de saldo' };
-const paymentMethodLabels: Record<string, string> = { PIX: 'PIX', DINHEIRO: 'Dinheiro', CARTAO_DEBITO: 'Cartão de débito', CARTAO_CREDITO: 'Cartão de crédito', CHEQUE: 'Cheque' };
 const paymentMethods = Object.entries(paymentMethodLabels);
 const money = (value: number | string) => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -21,6 +20,8 @@ export default function CommandManagement() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [statementFrom, setStatementFrom] = useState('');
+  const [statementTo, setStatementTo] = useState('');
   const [purchasePage, setPurchasePage] = useState(1);
   const [purchases, setPurchases] = useState<any[]>([]);
   const [purchasePages, setPurchasePages] = useState(1);
@@ -98,6 +99,17 @@ export default function CommandManagement() {
       {!loading && !loadError && <ResultsSummary className="px-4 pb-3" filters={search.trim() ? [`Busca: “${search.trim()}”`] : []} total={filteredCommands.length} singular="comanda" plural="comandas" />}
       <div className="divide-y">{visibleCommands.map((command) => <article key={command.id} className="p-4 lg:p-5"><div className="flex flex-wrap items-center justify-between gap-4"><button type="button" aria-expanded={selectedId === command.id} className="flex items-center gap-3 rounded-sm text-left" onClick={() => { setSelectedId(selectedId === command.id ? null : command.id); setPurchasePage(1); }}><span className="rounded-sm bg-brand-50 p-2.5 text-brand-600"><FatCowIcon name="creditcards" size={20}/></span><span><span className="block font-semibold">Cartão {command.cardCode}</span><span className="block text-xl font-bold text-emerald-700">{money(command.totalAmount)}</span><span className="text-sm text-brand-700">{selectedId === command.id ? 'Fechar compras' : 'Ver compras'}</span></span></button>{canUpdate && <div className="flex flex-wrap items-center gap-2"><button className="btn-primary" onClick={() => { setEditing({ id: command.id, operation: 'ADD', label: command.cardCode }); setAmount(0); setPaymentMethod('PIX'); setReason('Recarga da comanda'); }}><FatCowIcon name="add" size={16}/>Adicionar crédito</button><button className="btn-secondary" onClick={() => { setEditing({ id: command.id, operation: 'SET', label: command.cardCode }); setAmount(Number(command.totalAmount)); setReason('Ajuste manual de saldo'); }}><FatCowIcon name="pencil" size={16}/>Definir saldo</button><select aria-label={`Situação do cartão ${command.cardCode}`} className="py-2" value={command.status} onChange={(event) => void updateStatus(command.id, event.target.value)}>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>}</div>
         {selectedId === command.id && <div className="mt-4 rounded-sm border border-surface-200 p-4"><h3 className="font-semibold">Compras do cartão</h3>{purchaseLoading && <p role="status" className="py-3 text-sm">Carregando compras...</p>}{purchaseError && <Notice tone="error">{purchaseError} <button className="underline" onClick={() => { setSelectedId(null); setTimeout(() => setSelectedId(command.id), 0); }}>Tentar novamente</button></Notice>}{!purchaseLoading && !purchaseError && !purchases.length && <p className="py-3 text-sm text-surface-600">Nenhuma compra neste cartão.</p>}{purchases.map((sale: any) => <div key={sale.id} className="border-b border-surface-100 py-3 text-sm"><p className="font-semibold">Venda #{sale.number} · {money(sale.totalAmount)} · {sale.status === 'ESTORNADA' ? 'Estornada' : 'Concluída'}</p><p className="text-surface-600">{new Date(sale.createdAt).toLocaleString('pt-BR')} · {sale.location.name}</p><ul className="mt-2 list-inside list-disc">{sale.items.map((item: any, index: number) => <li key={index}>{productLabel(item.product)} · {item.quantity} {item.product.unit} · {money(item.total)}</li>)}</ul></div>)}{!purchaseLoading && !purchaseError && <div className="pt-3"><Pagination page={purchasePage} pages={purchasePages} total={purchaseTotal} onChange={setPurchasePage}/></div>}</div>}
+        {selectedId === command.id && <details className="mt-3">
+          <summary className="cursor-pointer text-sm font-semibold">Extrato do cartão</summary>
+          <div className="mt-2 flex flex-wrap items-end gap-3">
+            <label className="grid gap-1 text-sm">De<input type="date" value={statementFrom} onChange={(event) => setStatementFrom(event.target.value)}/></label>
+            <label className="grid gap-1 text-sm">Até<input type="date" min={statementFrom || undefined} value={statementTo} onChange={(event) => setStatementTo(event.target.value)}/></label>
+            <PdfButton label="Extrato em PDF" report={async () => {
+              if (statementFrom && statementTo && statementFrom > statementTo) throw new Error('Informe um período válido.');
+              return commandStatementPdf(await api.getCommandStatement(command.id, statementFrom, statementTo), statementFrom, statementTo);
+            }}/>
+          </div>
+        </details>}
         {selectedId === command.id && !!command.movements?.length && <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold">Outras movimentações recentes</summary><div className="mt-4 overflow-x-auto"><table className="w-full text-xs"><thead><tr className="text-left text-surface-400"><th className="py-2">Data</th><th>Operação</th><th>Pagamento</th><th>Valor</th><th>Saldo</th><th>Responsável</th><th>Motivo</th></tr></thead><tbody>{command.movements.map((movement: any) => <tr key={movement.id} className="border-t"><td className="py-2">{new Date(movement.createdAt).toLocaleString('pt-BR')}</td><td>{movementLabels[movement.type] || movement.type}</td><td>{movement.paymentMethod ? paymentMethodLabels[movement.paymentMethod] || movement.paymentMethod : '—'}</td><td className={Number(movement.movedValue) >= 0 ? 'text-emerald-600' : 'text-red-600'}>{money(movement.movedValue)}</td><td>{money(movement.newValue)}</td><td>{movement.user.name}</td><td>{movement.reason}{movement.sale && ` · Venda #${movement.sale.number}`}</td></tr>)}</tbody></table></div></details>}
       </article>)}{!loading && !loadError && !filteredCommands.length && <p className="p-10 text-center text-surface-400">{emptyResults(!!search.trim(), 'Ainda não há comandas cadastradas.')}</p>}{loading && <p className="p-10 text-center text-surface-400">Carregando...</p>}</div>
       <div className="p-4"><Pagination page={page} pages={pages} total={filteredCommands.length} onChange={setPage}/></div>

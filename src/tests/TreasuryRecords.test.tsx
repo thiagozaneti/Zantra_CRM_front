@@ -5,12 +5,14 @@ import TreasuryReceipts from '../pages/treasury/TreasuryReceipts';
 import TreasuryMeals from '../pages/treasury/TreasuryMeals';
 import { request } from '../lib/api';
 import { downloadReceipt } from '../pages/treasury/documents';
+import { downloadMealPdf } from '../pages/treasury/mealPdf';
 
 vi.mock('../components/Layout', () => ({ hasActionPermission: () => true }));
 vi.mock('../components/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock('../components/ConfirmDialog', () => ({ useConfirm: () => ({ prompt: vi.fn() }) }));
 vi.mock('../lib/api', () => ({ request: vi.fn() }));
 vi.mock('../pages/treasury/documents', () => ({ downloadReceipt: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('../pages/treasury/mealPdf', () => ({ downloadMealPdf: vi.fn().mockResolvedValue(undefined) }));
 
 const receipt = { id: 'recibo1', number: 12, contactName: 'Fornecedor histórico', kind: 'supplier', date: '2026-12-08', description: 'Serviço', amount: '12.50', cancelledAt: null };
 const page = { page: 1, pages: 1, total: 0 };
@@ -45,4 +47,10 @@ it('gera relatório de vales com filtros, agrupamento e valor total sem multipli
   expect(screen.getByText('Subtotal')).toBeTruthy();
   expect(screen.getByText(/Marmitas: 3.*18,50/)).toBeTruthy();
   expect(vi.mocked(request).mock.calls.some(([path]) => path.startsWith('/treasury/meals/report') && path.includes('group=reference') && path.includes('mode=DESCONTAR'))).toBe(true);
+  fireEvent.change(screen.getByLabelText('Organizar por'), { target: { value: 'employee' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Exportar PDF' }));
+  await waitFor(() => expect(downloadMealPdf).toHaveBeenCalledWith(
+    [expect.objectContaining({ amount: '18.50' })],
+    expect.objectContaining({ group: 'reference', period: '01/12/2026 a 31/12/2026', mode: 'Descontar no pagamento' }),
+  ));
 });
