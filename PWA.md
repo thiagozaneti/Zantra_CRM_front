@@ -50,3 +50,12 @@ curl.exe -i https://zantraerp.com.br/version.json
 ```
 
 Esperado: URLs em HTTPS sem aviso de certificado, HTTP 200, manifesto com `application/manifest+json`, ícones com `image/png` e HTML/versão com `Cache-Control: no-store`.
+
+## Piloto de impressão sem o Zantra Agent
+
+1. Publique o backend antes do frontend. Não há migração de banco nem atualização do Zantra Agent. O backend reconhece o modo direto e confirma que não criou um trabalho na fila.
+2. No caixa piloto, instale a térmica no Windows, configure a bobina de 80 mm nas preferências do driver e imprima uma página de teste. Para o modo silencioso, defina a térmica como impressora padrão (não deixe **Salvar como PDF** como padrão).
+3. No Edge 144 ou superior, a TI pode habilitar a [política de impressão silenciosa](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/SilentPrintingEnabled). Confira `SilentPrintingEnabled` em `edge://policy`. Sem a política, a impressão direta ainda pode abrir a caixa de diálogo do navegador.
+4. No mesmo navegador/perfil em que será usado o PDV, abra **Administração → Impressora** com permissão de gerenciar impressoras e selecione **Impressão direta / silenciosa pelo navegador**. A mudança não afeta outros perfis, navegadores ou computadores.
+5. Em homologação, conclua uma venda e reimprima em **Vendas recentes**. Verifique largura, corte, legibilidade, número de vias, impressora desconectada e retomada após reiniciar. O sistema não verifica se o papel saiu; confirme fisicamente no piloto.
+6. Para voltar, selecione **Zantra Agent**. O modo direto não remove o pareamento nem altera trabalhos que já estavam na fila.

@@ -2,10 +2,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Sales from '../pages/Sales';
 import { api } from '../lib/api';
-import { receiptRows } from '../lib/saleReceipt';
+import { printSaleReceipt, receiptRows } from '../lib/saleReceipt';
+import { savePrintMode } from '../lib/printMode';
 
 vi.mock('../lib/api', () => ({ api: { getReferenceLocations: vi.fn(), getSaleProducts: vi.fn(), getSales: vi.fn(), getWorkstationStatus: vi.fn(), createSale: vi.fn(), getPrintJob: vi.fn(), printSale: vi.fn(), reverseSale: vi.fn() } }));
-vi.mock('../components/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+const showToast = vi.hoisted(() => vi.fn());
+vi.mock('../components/Toast', () => ({ useToast: () => ({ showToast }) }));
+vi.mock('../lib/saleReceipt', async (original) => ({ ...await original<typeof import('../lib/saleReceipt')>(), printSaleReceipt: vi.fn() }));
 const confirmChange = vi.hoisted(() => vi.fn());
 vi.mock('../components/ConfirmDialog', () => ({ useConfirm: () => ({ prompt: vi.fn(), confirm: confirmChange }) }));
 vi.mock('../components/Layout', () => ({ hasActionPermission: (permission: string) => ['sales:view', 'sales:create', 'sales:reverse'].includes(permission) }));
@@ -14,11 +17,17 @@ vi.mock('../components/RFIDCommandPanel', () => ({ default: ({ onSelect, cardInp
 vi.mock('../lib/uuid', () => ({ createUuid: () => 'requisicao-1' }));
 
 const product = { id: 'p1', name: 'Refrigerante', sku: '123', unit: 'un', salePrice: 5, availableQuantity: 3 };
+const directSale = { id: 'sale-1', number: 12, createdAt: '2026-12-01T12:00:00Z', status: 'CONCLUIDA',
+  location: { name: 'Bar' }, registeredBy: { name: 'Operador' }, paymentMethod: 'PIX',
+  subtotal: 5, discount: 0, totalAmount: 5, items: [{ product, quantity: 1, unitPrice: 5, total: 5 }],
+  printJob: null, printWarning: null, printMode: 'browser',
+};
 
 describe('Frente de vendas', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     confirmChange.mockResolvedValue(true);
+    vi.mocked(printSaleReceipt).mockReset();
     vi.mocked(api.getReferenceLocations).mockResolvedValue([{ id: 'bar-1', name: 'Bar', allowsSale: true }]);
     vi.mocked(api.getSaleProducts).mockResolvedValue([product]);
     vi.mocked(api.getSales).mockResolvedValue({ data: [], summary: { completedSales: 0, totalAmount: 0 } });
@@ -26,6 +35,57 @@ describe('Frente de vendas', () => {
     vi.mocked(api.createSale).mockResolvedValue({ number: 1, totalAmount: 10, printWarning: { message: 'Sem impressora' } });
   });
   afterEach(() => { cleanup(); localStorage.clear(); });
+
+  it('imprime a venda no navegador sem consultar nem enfileirar no Agent', async () => {
+    savePrintMode('browser');
+    vi.mocked(api.createSale).mockResolvedValue(directSale);
+    render(<Sales/>);
+    expect(screen.getByText(/Impressão pelo navegador/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: /Refrigerante/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir venda' }));
+    await waitFor(() => expect(printSaleReceipt).toHaveBeenCalledWith(directSale));
+    expect(api.createSale).toHaveBeenCalledWith(expect.objectContaining({ printMode: 'browser', printReceipt: false }));
+    expect(api.getWorkstationStatus).not.toHaveBeenCalled();
+    expect(api.getPrintJob).not.toHaveBeenCalled();
+    expect(showToast.mock.calls.flat().join(' ')).not.toContain('impresso');
+  });
+
+  it('mantém a venda concluída quando não consegue acionar a impressão', async () => {
+    savePrintMode('browser');
+    vi.mocked(api.createSale).mockResolvedValue(directSale);
+    vi.mocked(printSaleReceipt).mockImplementationOnce(() => { throw new Error('Não disponível'); });
+    render(<Sales/>);
+    fireEvent.click(await screen.findByRole('button', { name: /Refrigerante/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir venda' }));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('warning', expect.stringMatching(/Venda concluída.*Reimprimir/)));
+    expect(screen.getByText(/Nenhum item na venda/)).toBeTruthy();
+    expect(api.createSale).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['backend antigo', { ...directSale, printMode: undefined, printJob: { id: 'agent-job' } }],
+    ['resposta idempotente', { ...directSale, idempotent: true }],
+  ])('não imprime automaticamente ao receber %s', async (_scenario, sale) => {
+    savePrintMode('browser');
+    vi.mocked(api.createSale).mockResolvedValue(sale);
+    render(<Sales/>);
+    fireEvent.click(await screen.findByRole('button', { name: /Refrigerante/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir venda' }));
+    await waitFor(() => expect(showToast).toHaveBeenCalledWith('warning', expect.any(String)));
+    expect(printSaleReceipt).not.toHaveBeenCalled();
+  });
+
+  it('reimprime uma venda recente no navegador sem vínculo com o Agent', async () => {
+    savePrintMode('browser');
+    vi.mocked(api.getSales).mockResolvedValue({ data: [directSale], summary: { completedSales: 1, totalAmount: 5 } });
+    render(<Sales/>);
+    fireEvent.click(screen.getByRole('button', { name: /Vendas recentes/ }));
+    const [reprint] = await screen.findAllByRole('button', { name: 'Reimprimir venda 12' });
+    expect((reprint as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(reprint);
+    expect(printSaleReceipt).toHaveBeenCalledWith(directSale, true);
+    expect(api.printSale).not.toHaveBeenCalled();
+  });
 
   it('apresenta saldo, itens em tabela e conclui a venda com os valores corretos', async () => {
     render(<Sales/>);

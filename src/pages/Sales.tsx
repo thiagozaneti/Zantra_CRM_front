@@ -10,7 +10,8 @@ import { isDiscreteUnit, quantityStep } from '../lib/quantity';
 import { useConfirm } from '../components/ConfirmDialog';
 import RFIDCommandPanel, { IdentifiedCommand } from '../components/RFIDCommandPanel';
 import { createUuid } from '../lib/uuid';
-import { downloadSaleReceipt } from '../lib/saleReceipt';
+import { downloadSaleReceipt, printSaleReceipt } from '../lib/saleReceipt';
+import { getPrintMode, PRINT_MODE_KEY } from '../lib/printMode';
 
 type Product = { id: string; name: string; unit: string; sku?: string; barcode?: string; salePrice: number | null; availableQuantity: number };
 type CartItem = Product & { quantity: number; unitPrice: number };
@@ -43,6 +44,7 @@ export default function Sales() {
   const [selectedCommand, setSelectedCommand] = useState<IdentifiedCommand | null>(null);
   const [operationStatus, setOperationStatus] = useState('');
   const [printingSaleId, setPrintingSaleId] = useState<string | null>(null);
+  const [printMode, setPrintMode] = useState(getPrintMode);
   const [workstation, setWorkstation] = useState<any>({ bound: false, terminal: null });
   const [salesOpen, setSalesOpen] = useState(false);
   const [pendingProduct, setPendingProduct] = useState<Product | null>(null);
@@ -53,6 +55,7 @@ export default function Sales() {
   const paymentRef = useRef<HTMLSelectElement>(null);
   const cardInputRef = useRef<HTMLInputElement>(null);
   const finishRef = useRef<HTMLButtonElement>(null);
+  const reprinting = useRef(false);
   const waitingForCard = useRef(false);
   const savingRef = useRef(false);
   const completeAfterQuantity = useRef(false);
@@ -107,8 +110,10 @@ export default function Sales() {
   const watchPrintJob = async (jobId: string) => {
     for (let attempt = 0; attempt < 10; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (getPrintMode() !== 'agent') return;
       try {
         const job = await api.getPrintJob(jobId);
+        if (getPrintMode() !== 'agent') return;
         if (job.status === 'IMPRESSO') { setOperationStatus('Venda concluída e comprovante impresso'); void loadSales(); return showToast('success', 'Comprovante impresso.'); }
         if (job.status === 'FALHOU') { setOperationStatus('Venda concluída; a impressão requer atenção'); void loadSales(); return showToast('warning', job.errorMessage || 'A impressão não foi concluída.'); }
       } catch { return; }
@@ -131,7 +136,23 @@ export default function Sales() {
     if (locationId && canCreate) searchRef.current?.focus();
   }, [locationId, canCreate]);
 
-  useEffect(() => { void loadWorkstation(); const timer = setInterval(() => void loadWorkstation(), 30_000); return () => clearInterval(timer); }, []);
+  useEffect(() => {
+    const syncPrintMode = (event: StorageEvent) => {
+      if (event.key === PRINT_MODE_KEY || event.key === null) {
+        setPrintMode(getPrintMode());
+        setOperationStatus('');
+      }
+    };
+    window.addEventListener('storage', syncPrintMode);
+    return () => window.removeEventListener('storage', syncPrintMode);
+  }, []);
+
+  useEffect(() => {
+    if (printMode !== 'agent') return;
+    void loadWorkstation();
+    const timer = setInterval(() => void loadWorkstation(), 30_000);
+    return () => clearInterval(timer);
+  }, [printMode]);
 
   useEffect(() => {
     setCart([]); setProducts([]); setPendingProduct(null); setSearchIndex(null);
@@ -150,6 +171,7 @@ export default function Sales() {
   const totalUnitsAvailable = products.reduce((sum, product) => sum + product.availableQuantity, 0);
   const quantityInCart = (productId: string) => cart.find((item) => item.id === productId)?.quantity || 0;
   const printerReady = Boolean(workstation.bound && workstation.terminal?.online && workstation.terminal?.printerAvailable && workstation.terminal?.activePrinterName && (!locationId || workstation.terminal.locationId === locationId));
+  const canReprint = printMode === 'browser' || workstation.bound;
 
   const beginProduct = (product: Product) => {
     if (product.salePrice === null) { setError(`Cadastre o preço de venda de ${product.name}`); return; }
@@ -221,18 +243,30 @@ export default function Sales() {
     if (discount > subtotal) return setError('O desconto não pode superar o subtotal');
     if (paymentMethod === 'COMANDA' && !selectedCommand) { setError('Identifique a comanda antes de concluir a venda.'); cardInputRef.current?.focus(); return; }
     if (selectedCommand && total > Number(selectedCommand.valorTotal)) return setError(`Saldo insuficiente na comanda. Disponível: ${money(selectedCommand.valorTotal)}`);
+    const direct = getPrintMode() === 'browser';
     savingRef.current = true;
     setSaving(true); setError(''); setOperationStatus('Registrando venda');
     try {
       const sale = await api.createSale({
         locationId, paymentMethod, discount, customerName: null, notes: null,
-        comandaId: selectedCommand?.comandaId || null, requestId: createUuid(), printReceipt: true,
+        comandaId: selectedCommand?.comandaId || null, requestId: createUuid(), printReceipt: !direct,
+        ...(direct ? { printMode: 'browser' } : {}),
         items: cart.map((item) => ({ productId: item.id, quantity: item.quantity, ...(canOverridePrice ? { unitPrice: item.unitPrice } : {}) })),
       });
       showToast('success', `Venda #${sale.number} concluída — ${money(sale.totalAmount)}`);
       setCart([]); setDiscount(0);
       setSelectedCommand(null); setPaymentMethod('PIX'); waitingForCard.current = false;
-      if (sale.printWarning) { setOperationStatus(sale.printWarning.message); showToast('warning', sale.printWarning.message); }
+      if (direct) {
+        setOperationStatus('Venda concluída');
+        if (sale.idempotent) {
+          showToast('warning', 'Venda já registrada. Use Reimprimir se precisar de outra via.');
+        } else if (sale.printMode !== 'browser' || sale.printJob) {
+          showToast('warning', 'O servidor não confirmou o modo direto. Confira Vendas recentes antes de reimprimir.');
+        } else {
+          try { printSaleReceipt(sale); }
+          catch { showToast('warning', 'Venda concluída, mas não foi possível acionar a impressão. Use Reimprimir em Vendas recentes.'); }
+        }
+      } else if (sale.printWarning) { setOperationStatus(sale.printWarning.message); showToast('warning', sale.printWarning.message); }
       else if (sale.printJob) {
         setOperationStatus(workstation.terminal?.online ? 'Venda concluída e impressão enviada' : 'Venda concluída; impressão aguardando o terminal');
         void watchPrintJob(sale.printJob.id);
@@ -250,10 +284,22 @@ export default function Sales() {
   }, [cart, pendingProduct]);
 
   const reprintSale = async (sale: any) => {
+    if (reprinting.current) return;
+    reprinting.current = true;
     setPrintingSaleId(sale.id); setOperationStatus('Enviando reimpressão');
-    try { const result = await api.printSale(sale.id); showToast('success', `Reimpressão da venda #${sale.number} enfileirada`); setOperationStatus('Reimpressão enfileirada'); void watchPrintJob(result.job.id); }
+    try {
+      if (getPrintMode() === 'browser') {
+        printSaleReceipt(sale, true);
+        setOperationStatus('');
+        return;
+      }
+      const result = await api.printSale(sale.id);
+      showToast('success', `Reimpressão da venda #${sale.number} enfileirada`);
+      setOperationStatus('Reimpressão enfileirada');
+      void watchPrintJob(result.job.id);
+    }
     catch (error: any) { showToast('error', error.message); setOperationStatus('Falha de impressão'); }
-    finally { setPrintingSaleId(null); }
+    finally { reprinting.current = false; setPrintingSaleId(null); }
   };
 
   const reverseSale = async (sale: any) => {
@@ -295,13 +341,13 @@ export default function Sales() {
       actions={<button className="btn-secondary" onClick={() => setSalesOpen(true)}><FatCowIcon name="clock_history_frame" size={16}/>Vendas recentes <span className="border-l border-surface-300 pl-2 text-xs tabular-nums">{summary.completedSales}</span></button>} />
     {error && <Notice tone="error" className="shrink-0">{error}</Notice>}
 
-    <div className="flex shrink-0 flex-wrap items-center gap-2">
+    {printMode === 'browser' ? <Notice tone="info" className="shrink-0 self-start" compact>Impressão pelo navegador · impressora padrão</Notice> : <div className="flex shrink-0 flex-wrap items-center gap-2">
       <Notice tone={printerReady ? 'success' : 'warning'} compact>
         {printerReady ? 'Impressora conectada' : 'Impressora desconectada'}
       </Notice>
       {workstation.bound && locationId && workstation.terminal.locationId !== locationId &&
         <Notice tone="warning" compact>Impressora vinculada a outro local</Notice>}
-    </div>
+    </div>}
 
     {canCreate && <div className="grid shrink-0 border-y border-surface-300 md:grid-cols-[minmax(0,1fr)_220px]">
       <RFIDCommandPanel enabled={canCreate} busy={saving} selected={selectedCommand} onSelect={selectCommand} cardInputRef={cardInputRef}/>
@@ -345,19 +391,19 @@ export default function Sales() {
     </div>}
 
     {salesOpen && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-surface-950/50 p-3 " onMouseDown={(event) => event.target === event.currentTarget && setSalesOpen(false)}><section className="flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-sm bg-white "><div className="card-header flex shrink-0 items-center justify-between gap-3"><div><h2 className="font-semibold">Vendas recentes</h2><p className="text-xs text-surface-500">{summary.completedSales} vendas • {money(summary.totalAmount)}</p></div><button className="rounded-sm p-2 text-surface-500 hover:bg-surface-100" title="Fechar" onClick={() => setSalesOpen(false)}><FatCowIcon name="cross" size={19}/></button></div><div className="min-h-0 overflow-y-auto">
-      <div className="divide-y md:hidden">{sales.map((sale) => <div key={sale.id} className="p-4"><div className="flex justify-between"><div><p className="font-semibold">Venda #{sale.number}</p><p className="text-xs text-surface-400">{sale.location.name} · {sale.registeredBy.name}{sale.command && ' · RFID'}</p><PrintStatus status={sale.printJobs?.[0]?.status}/></div><p className="font-semibold">{money(sale.totalAmount)}</p></div><div className="mt-3 flex items-center justify-between text-xs"><span className={sale.status === 'CONCLUIDA' ? 'text-emerald-600' : 'text-red-600'}>{sale.status === 'CONCLUIDA' ? 'Concluída' : 'Estornada'}</span><span className="text-surface-400">{new Date(sale.createdAt).toLocaleString('pt-BR')}</span><SaleActions sale={sale} canReverse={canReverse} printing={printingSaleId === sale.id} bound={workstation.bound} onReprint={reprintSale} onReverse={reverseSale}/></div></div>)}</div>
+      <div className="divide-y md:hidden">{sales.map((sale) => <div key={sale.id} className="p-4"><div className="flex justify-between"><div><p className="font-semibold">Venda #{sale.number}</p><p className="text-xs text-surface-400">{sale.location.name} · {sale.registeredBy.name}{sale.command && ' · RFID'}</p><PrintStatus status={sale.printJobs?.[0]?.status}/></div><p className="font-semibold">{money(sale.totalAmount)}</p></div><div className="mt-3 flex items-center justify-between text-xs"><span className={sale.status === 'CONCLUIDA' ? 'text-emerald-600' : 'text-red-600'}>{sale.status === 'CONCLUIDA' ? 'Concluída' : 'Estornada'}</span><span className="text-surface-400">{new Date(sale.createdAt).toLocaleString('pt-BR')}</span><SaleActions sale={sale} canReverse={canReverse} printing={printingSaleId === sale.id} canReprint={canReprint} onReprint={reprintSale} onReverse={reverseSale}/></div></div>)}</div>
       <div className="hidden overflow-x-auto md:block"><table className="w-full text-sm"><thead><tr className="bg-surface-50 border-b">{['Número','Data','Bar','Operador','Itens','Pagamento','Total','Situação',''].map((heading) => <th key={heading} className={['Itens', 'Total'].includes(heading) ? 'numeric px-4 py-3' : 'px-4 py-3 text-left'}>{heading}</th>)}</tr></thead>
-      <tbody>{sales.map((sale) => <tr key={sale.id} className="border-b border-surface-100"><td className="px-4 py-3 font-semibold">#{sale.number}{sale.command && <span className="ml-1 text-xs text-brand-600">RFID</span>}<PrintStatus status={sale.printJobs?.[0]?.status}/></td><td className="px-4 py-3">{new Date(sale.createdAt).toLocaleString('pt-BR')}</td><td className="px-4 py-3">{sale.location.name}</td><td className="px-4 py-3">{sale.registeredBy.name}</td><td className="numeric px-4 py-3">{sale.items.length}</td><td className="px-4 py-3">{paymentMethods.find(([value]) => value === sale.paymentMethod)?.[1] || sale.paymentMethod}</td><td className="numeric px-4 py-3 font-semibold">{money(sale.totalAmount)}</td><td className="px-4 py-3">{sale.status === 'CONCLUIDA' ? <span className="text-emerald-600">Concluída</span> : <span className="text-red-600">Estornada</span>}</td><td className="px-4 py-3"><SaleActions sale={sale} canReverse={canReverse} printing={printingSaleId === sale.id} bound={workstation.bound} onReprint={reprintSale} onReverse={reverseSale}/></td></tr>)}</tbody></table></div>
+      <tbody>{sales.map((sale) => <tr key={sale.id} className="border-b border-surface-100"><td className="px-4 py-3 font-semibold">#{sale.number}{sale.command && <span className="ml-1 text-xs text-brand-600">RFID</span>}<PrintStatus status={sale.printJobs?.[0]?.status}/></td><td className="px-4 py-3">{new Date(sale.createdAt).toLocaleString('pt-BR')}</td><td className="px-4 py-3">{sale.location.name}</td><td className="px-4 py-3">{sale.registeredBy.name}</td><td className="numeric px-4 py-3">{sale.items.length}</td><td className="px-4 py-3">{paymentMethods.find(([value]) => value === sale.paymentMethod)?.[1] || sale.paymentMethod}</td><td className="numeric px-4 py-3 font-semibold">{money(sale.totalAmount)}</td><td className="px-4 py-3">{sale.status === 'CONCLUIDA' ? <span className="text-emerald-600">Concluída</span> : <span className="text-red-600">Estornada</span>}</td><td className="px-4 py-3"><SaleActions sale={sale} canReverse={canReverse} printing={printingSaleId === sale.id} canReprint={canReprint} onReprint={reprintSale} onReverse={reverseSale}/></td></tr>)}</tbody></table></div>
       {!sales.length && <p className="p-8 text-center text-surface-400">Nenhuma venda registrada</p>}
     </div></section></div>}
   </div>;
 }
 
-function SaleActions({ sale, canReverse, printing, bound, onReprint, onReverse }: { sale: any; canReverse: boolean; printing: boolean; bound: boolean; onReprint: (sale: any) => Promise<void>; onReverse: (sale: any) => Promise<void> }) {
+function SaleActions({ sale, canReverse, printing, canReprint, onReprint, onReverse }: { sale: any; canReverse: boolean; printing: boolean; canReprint: boolean; onReprint: (sale: any) => Promise<void>; onReverse: (sale: any) => Promise<void> }) {
   const { showToast } = useToast();
   return <span className="flex flex-wrap gap-1.5">
     <button type="button" aria-label={`Baixar PDF da venda ${sale.number}`} className="btn-secondary px-2 py-1" onClick={() => void downloadSaleReceipt(sale).catch(() => showToast('error', 'Não foi possível gerar o comprovante.'))}><FatCowIcon name="page_white_get" size={16}/>Baixar PDF</button>
-    <button type="button" disabled={printing || !bound} aria-label={`Reimprimir venda ${sale.number}`} className="btn-secondary px-2 py-1" onClick={() => void onReprint(sale)}><FatCowIcon name="printer" size={16}/>Reimprimir</button>
+    <button type="button" disabled={printing || !canReprint} aria-label={`Reimprimir venda ${sale.number}`} className="btn-secondary px-2 py-1" onClick={() => void onReprint(sale)}><FatCowIcon name="printer" size={16}/>Reimprimir</button>
     {canReverse && sale.status === 'CONCLUIDA' && <button type="button" aria-label={`Estornar venda ${sale.number}`} className="btn-secondary px-2 py-1 text-red-700" onClick={() => void onReverse(sale)}><FatCowIcon name="arrow_undo" size={16}/>Estornar</button>}
   </span>;
 }
