@@ -12,6 +12,7 @@ import RFIDCommandPanel, { IdentifiedCommand } from '../components/RFIDCommandPa
 import { createUuid } from '../lib/uuid';
 import { downloadSaleReceipt, printSaleReceipt } from '../lib/saleReceipt';
 import { getPrintMode, PRINT_MODE_KEY } from '../lib/printMode';
+import { nativePrintAction, type DesktopPrinterSettings } from '../lib/desktop';
 
 type Product = { id: string; name: string; unit: string; sku?: string; barcode?: string; salePrice: number | null; availableQuantity: number };
 type CartItem = Product & { quantity: number; unitPrice: number };
@@ -45,6 +46,7 @@ export default function Sales() {
   const [operationStatus, setOperationStatus] = useState('');
   const [printingSaleId, setPrintingSaleId] = useState<string | null>(null);
   const [printMode, setPrintMode] = useState(getPrintMode);
+  const [nativePrinter, setNativePrinter] = useState<DesktopPrinterSettings | null>(null);
   const [workstation, setWorkstation] = useState<any>({ bound: false, terminal: null });
   const [salesOpen, setSalesOpen] = useState(false);
   const [pendingProduct, setPendingProduct] = useState<Product | null>(null);
@@ -155,6 +157,19 @@ export default function Sales() {
   }, [printMode]);
 
   useEffect(() => {
+    if (printMode !== 'native') return;
+    let current = true;
+    const refresh = () => {
+      void nativePrintAction((desktop) => desktop.getPrinterSettings()).then((settings) => {
+        if (current) setNativePrinter(settings);
+      }).catch(() => { if (current) setNativePrinter(null); });
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => { current = false; window.removeEventListener('focus', refresh); };
+  }, [printMode]);
+
+  useEffect(() => {
     setCart([]); setProducts([]); setPendingProduct(null); setSearchIndex(null);
     if (locationId) api.getSaleProducts(locationId).then(setProducts).catch((err: any) => setError(err.message));
     loadSales();
@@ -171,7 +186,7 @@ export default function Sales() {
   const totalUnitsAvailable = products.reduce((sum, product) => sum + product.availableQuantity, 0);
   const quantityInCart = (productId: string) => cart.find((item) => item.id === productId)?.quantity || 0;
   const printerReady = Boolean(workstation.bound && workstation.terminal?.online && workstation.terminal?.printerAvailable && workstation.terminal?.activePrinterName && (!locationId || workstation.terminal.locationId === locationId));
-  const canReprint = printMode === 'browser' || workstation.bound;
+  const canReprint = printMode !== 'agent' || workstation.bound;
 
   const beginProduct = (product: Product) => {
     if (product.salePrice === null) { setError(`Cadastre o preço de venda de ${product.name}`); return; }
@@ -243,14 +258,15 @@ export default function Sales() {
     if (discount > subtotal) return setError('O desconto não pode superar o subtotal');
     if (paymentMethod === 'COMANDA' && !selectedCommand) { setError('Identifique a comanda antes de concluir a venda.'); cardInputRef.current?.focus(); return; }
     if (selectedCommand && total > Number(selectedCommand.valorTotal)) return setError(`Saldo insuficiente na comanda. Disponível: ${money(selectedCommand.valorTotal)}`);
-    const direct = getPrintMode() === 'browser';
+    const mode = getPrintMode();
+    const direct = mode !== 'agent';
     savingRef.current = true;
     setSaving(true); setError(''); setOperationStatus('Registrando venda');
     try {
       const sale = await api.createSale({
         locationId, paymentMethod, discount, customerName: null, notes: null,
         comandaId: selectedCommand?.comandaId || null, requestId: createUuid(), printReceipt: !direct,
-        ...(direct ? { printMode: 'browser' } : {}),
+        ...(direct ? { printMode: mode } : {}),
         items: cart.map((item) => ({ productId: item.id, quantity: item.quantity, ...(canOverridePrice ? { unitPrice: item.unitPrice } : {}) })),
       });
       showToast('success', `Venda #${sale.number} concluída — ${money(sale.totalAmount)}`);
@@ -260,11 +276,21 @@ export default function Sales() {
         setOperationStatus('Venda concluída');
         if (sale.idempotent) {
           showToast('warning', 'Venda já registrada. Use Reimprimir se precisar de outra via.');
-        } else if (sale.printMode !== 'browser' || sale.printJob) {
+        } else if (sale.printMode !== mode || sale.printJob) {
           showToast('warning', 'O servidor não confirmou o modo direto. Confira Vendas recentes antes de reimprimir.');
         } else {
-          try { printSaleReceipt(sale); }
-          catch { showToast('warning', 'Venda concluída, mas não foi possível acionar a impressão. Use Reimprimir em Vendas recentes.'); }
+          try {
+            if (mode === 'native') {
+              await nativePrintAction((desktop) => desktop.printSale(sale.id, false));
+              setOperationStatus('Venda concluída; comprovante enviado à impressora');
+            } else printSaleReceipt(sale);
+          } catch (error) {
+            if (mode === 'native') {
+              void nativePrintAction((desktop) => desktop.getPrinterSettings()).then(setNativePrinter).catch(() => setNativePrinter(null));
+            }
+            const detail = mode === 'native' && error instanceof Error ? `${error.message} ` : '';
+            showToast('warning', `Venda concluída, mas não foi possível acionar a impressão. ${detail}Use Reimprimir em Vendas recentes.`);
+          }
         }
       } else if (sale.printWarning) { setOperationStatus(sale.printWarning.message); showToast('warning', sale.printWarning.message); }
       else if (sale.printJob) {
@@ -288,7 +314,13 @@ export default function Sales() {
     reprinting.current = true;
     setPrintingSaleId(sale.id); setOperationStatus('Enviando reimpressão');
     try {
-      if (getPrintMode() === 'browser') {
+      const mode = getPrintMode();
+      if (mode === 'native') {
+        await nativePrintAction((desktop) => desktop.printSale(sale.id, true));
+        setOperationStatus('Reimpressão enviada à impressora');
+        return;
+      }
+      if (mode === 'browser') {
         printSaleReceipt(sale, true);
         setOperationStatus('');
         return;
@@ -341,7 +373,11 @@ export default function Sales() {
       actions={<button className="btn-secondary" onClick={() => setSalesOpen(true)}><FatCowIcon name="clock_history_frame" size={16}/>Vendas recentes <span className="border-l border-surface-300 pl-2 text-xs tabular-nums">{summary.completedSales}</span></button>} />
     {error && <Notice tone="error" className="shrink-0">{error}</Notice>}
 
-    {printMode === 'browser' ? <Notice tone="info" className="shrink-0 self-start" compact>Impressão pelo navegador · impressora padrão</Notice> : <div className="flex shrink-0 flex-wrap items-center gap-2">
+    {printMode === 'native' && <Notice tone={nativePrinter?.available ? 'info' : 'warning'} className="shrink-0 self-start" compact>
+      Impressão nativa · {nativePrinter?.available ? nativePrinter.label : 'Confira a impressora em Administração'}
+    </Notice>}
+    {printMode === 'browser' && <Notice tone="info" className="shrink-0 self-start" compact>Impressão pelo navegador · impressora padrão</Notice>}
+    {printMode === 'agent' && <div className="flex shrink-0 flex-wrap items-center gap-2">
       <Notice tone={printerReady ? 'success' : 'warning'} compact>
         {printerReady ? 'Impressora conectada' : 'Impressora desconectada'}
       </Notice>

@@ -7,7 +7,7 @@ vi.mock('../components/ZantraAgentPanel', () => ({ default: () => <p>Pareamento<
 const hasActionPermission = vi.hoisted(() => vi.fn());
 vi.mock('../components/Layout', () => ({ hasActionPermission }));
 
-afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); localStorage.clear(); Reflect.deleteProperty(window, 'rpccDesktop'); vi.restoreAllMocks(); });
 
 it('começa no Agent, salva o modo local e permite voltar sem apagar o pareamento', () => {
   hasActionPermission.mockReturnValue(true);
@@ -30,4 +30,24 @@ it('só permite alterar com a permissão de gerenciar impressoras', () => {
   render(<PrinterSettings/>);
   expect(screen.getByLabelText<HTMLSelectElement>('Modo de impressão deste caixa').disabled).toBe(true);
   expect(hasActionPermission).toHaveBeenCalledWith('printer:manage');
+  expect(screen.queryByRole('option', { name: /Nativo/ })).toBeNull();
+});
+
+it('no Desktop abre no modo Nativo e permite salvar a fila e a largura da bobina', async () => {
+  hasActionPermission.mockReturnValue(true);
+  const queue = { printerId: 'elgin', label: 'Elgin i9', paper: 58, available: true };
+  const selectPrinter = vi.fn().mockResolvedValue({ ok: true, value: queue });
+  Object.defineProperty(window, 'rpccDesktop', { configurable: true, value: {
+    getPrinterSettings: vi.fn().mockResolvedValue({ ok: true, value: { printerId: null, label: null, paper: 80, available: false } }),
+    listPrinters: vi.fn().mockResolvedValue({ ok: true, value: [{ id: 'elgin', label: 'Elgin i9' }] }),
+    selectPrinter,
+  } });
+  render(<PrinterSettings/>);
+  expect(screen.getByLabelText<HTMLSelectElement>('Modo de impressão deste caixa').value).toBe('native');
+  await screen.findByRole('option', { name: 'Elgin i9' });
+  fireEvent.change(screen.getByLabelText('Impressora', { exact: true }), { target: { value: 'elgin' } });
+  fireEvent.change(screen.getByLabelText('Bobina'), { target: { value: '58' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar impressora' }));
+  expect(await screen.findByText('Impressora salva neste caixa.')).toBeTruthy();
+  expect(selectPrinter).toHaveBeenCalledWith('elgin', 58);
 });

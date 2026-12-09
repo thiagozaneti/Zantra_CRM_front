@@ -9,6 +9,7 @@ import FatCowIcon from './FatCowIcon';
 import ScreenSearch from './ScreenSearch';
 import TextSizeToggle from './TextSizeToggle';
 import UpdateAvailable from './UpdateAvailable';
+import DesktopDownload from './DesktopDownload';
 import { useToast } from './Toast';
 
 const modulePermissions: Record<string, string> = {
@@ -168,6 +169,7 @@ export default function Layout() {
 
         {/* User section */}
         <div className="shrink-0 border-t border-surface-200 bg-surface-50 p-4">
+          {user && <DesktopDownload/>}
           <div className="flex items-center gap-3">
             <FatCowIcon name="user" />
             <div className="flex-1 min-w-0">

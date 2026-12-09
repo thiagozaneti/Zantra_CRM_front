@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { randomUUID } from 'node:crypto'
 
@@ -13,7 +13,7 @@ export default defineConfig(({ command }) => {
         this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version }) });
       },
     }],
-    test: { environment: 'jsdom' },
+    test: { environment: 'jsdom', exclude: [...configDefaults.exclude, 'desktop/**'] },
     server: {
       port: 5173,
       host: true,

@@ -34,7 +34,30 @@ describe('Frente de vendas', () => {
     vi.mocked(api.getWorkstationStatus).mockResolvedValue({ bound: false });
     vi.mocked(api.createSale).mockResolvedValue({ number: 1, totalAmount: 10, printWarning: { message: 'Sem impressora' } });
   });
-  afterEach(() => { cleanup(); localStorage.clear(); });
+  afterEach(() => { cleanup(); localStorage.clear(); Reflect.deleteProperty(window, 'rpccDesktop'); });
+
+  it('no desktop imprime a venda registrada pelo ID e reimprime sem acionar a fila', async () => {
+    const printSale = vi.fn().mockResolvedValue({ ok: true, value: undefined });
+    Object.defineProperty(window, 'rpccDesktop', { configurable: true, value: {
+      printSale, getPrinterSettings: vi.fn().mockResolvedValue({ ok: true, value: { available: true, label: 'Elgin' } }),
+    } });
+    const sale = { ...directSale, printMode: 'native' };
+    vi.mocked(api.createSale).mockResolvedValue(sale);
+    vi.mocked(api.getSales).mockResolvedValue({ data: [sale], summary: { completedSales: 1, totalAmount: 5 } });
+    render(<Sales/>);
+    expect(await screen.findByText(/Impressão nativa · Elgin/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: /Refrigerante/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir venda' }));
+    await waitFor(() => expect(printSale).toHaveBeenCalledWith(sale.id, false));
+    expect(api.createSale).toHaveBeenCalledWith(expect.objectContaining({ printMode: 'native', printReceipt: false }));
+    fireEvent.click(screen.getByRole('button', { name: /Vendas recentes/ }));
+    const [reprint] = await screen.findAllByRole('button', { name: 'Reimprimir venda 12' });
+    fireEvent.click(reprint);
+    await waitFor(() => expect(printSale).toHaveBeenCalledWith(sale.id, true));
+    expect(api.printSale).not.toHaveBeenCalled();
+    expect(printSaleReceipt).not.toHaveBeenCalled();
+    expect(api.getWorkstationStatus).not.toHaveBeenCalled();
+  });
 
   it('imprime a venda no navegador sem consultar nem enfileirar no Agent', async () => {
     savePrintMode('browser');
