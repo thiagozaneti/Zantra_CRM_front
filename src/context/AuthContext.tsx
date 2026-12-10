@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { api, ApiError } from '../lib/api';
+import type { WorkLocation } from '../lib/workLocation';
 
 interface User {
   id: string;
@@ -10,11 +11,14 @@ interface User {
   assignedLocationId?: string | null;
   locations?: Array<{ id: string; name: string; type: string; allowsSale: boolean }>;
   mustChangePassword?: boolean;
+  workLocation?: WorkLocation | null;
+  workLocationConfirmed?: boolean;
 }
 
 interface AuthContextType {
   user: User | null;
   login: (identifier: string, password: string) => Promise<void>;
+  confirmWorkLocation: (locationId: string | null) => Promise<void>;
   logout: () => Promise<void>;
   loading: boolean;
 }
@@ -49,8 +53,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     void fetchUser(controller.signal);
     const expired = () => applyUser(null);
+    const workLocationRequired = () => setUser((current) => {
+      if (!current || current.workLocationConfirmed === false) return current;
+      return { ...current, workLocation: null, workLocationConfirmed: false };
+    });
     window.addEventListener('zantra-session-expired', expired);
-    return () => { controller.abort(); window.removeEventListener('zantra-session-expired', expired); };
+    window.addEventListener('zantra-work-location-required', workLocationRequired);
+    return () => {
+      controller.abort();
+      window.removeEventListener('zantra-session-expired', expired);
+      window.removeEventListener('zantra-work-location-required', workLocationRequired);
+    };
   }, [applyUser]);
 
   useEffect(() => {
@@ -71,8 +84,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     applyUser(null);
   };
 
+  const confirmWorkLocation = async (locationId: string | null) => {
+    const context = await api.confirmWorkLocation(locationId);
+    if (context.workLocationConfirmed !== true) throw new Error('O servidor ainda não confirmou o local. Tente novamente.');
+    if (user) applyUser({ ...user, ...context });
+  };
+
   return (
-    <AuthContext.Provider value={{ user, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, confirmWorkLocation, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

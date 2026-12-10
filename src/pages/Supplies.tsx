@@ -7,6 +7,7 @@ import { useToast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmDialog';
 import { quantityStep } from '../lib/quantity';
 import { useAuth } from '../context/AuthContext';
+import { preferredWorkLocation } from '../lib/workLocation';
 
 const statusLabels: Record<string, string> = { SOLICITADA: 'Aguardando resposta', EM_PREPARACAO: 'Aceito / em separação', ENVIADA: 'Enviado', RECEBIDA: 'Recebido', REJEITADA: 'Recusado', CANCELADA: 'Cancelado' };
 const statusColors: Record<string, string> = { SOLICITADA: 'bg-amber-50 text-amber-700', EM_PREPARACAO: 'bg-blue-50 text-blue-700', ENVIADA: 'bg-purple-50 text-purple-700', RECEBIDA: 'bg-emerald-50 text-emerald-700', REJEITADA: 'bg-red-50 text-red-700', CANCELADA: 'bg-surface-100 text-surface-600' };
@@ -28,7 +29,7 @@ export default function Supplies() {
   const canManage = hasActionPermission('supplies:manage');
   const { showToast } = useToast();
   const { confirm, prompt } = useConfirm();
-  const userLocationIds = user?.locations?.map((location) => location.id) || (user?.assignedLocationId ? [user.assignedLocationId] : []);
+  const userLocationIds = user?.locations?.length ? user.locations.map((location) => location.id) : (user?.assignedLocationId ? [user.assignedLocationId] : []);
   const manager = user?.role === 'ADMINISTRADOR' || user?.role === 'GERENTE';
 
   const load = async () => { try { setLoading(true); setLoadError(''); const result = await api.getSupplyRequests(); setRequests(result.data); } catch { setLoadError('Não foi possível carregar as solicitações. Tente novamente.'); } finally { setLoading(false); } };
@@ -59,7 +60,7 @@ export default function Supplies() {
   };
 
   return <div className="space-y-5">
-    <div className="flex items-center justify-between gap-3"><div><h1 className="text-2xl font-semibold">Abastecimento</h1><p className="text-sm text-surface-500">Pedidos direcionados entre locais, com aceite e confirmação</p></div>{canCreate && <button className="btn-primary flex gap-2" onClick={() => { setForm({ sourceId: '', destinationId: '', notes: '', items: [{ productId: '', quantity: 1 }] }); setError(''); setShowModal(true); }}><FatCowIcon name="add" size={17}/>Nova solicitação</button>}</div>
+    <div className="flex items-center justify-between gap-3"><div><h1 className="text-2xl font-semibold">Abastecimento</h1><p className="text-sm text-surface-500">Pedidos direcionados entre locais, com aceite e confirmação</p></div>{canCreate && <button className="btn-primary flex gap-2" onClick={() => { setForm({ sourceId: '', destinationId: preferredWorkLocation(user?.workLocation, 'allowsTransferDestination'), notes: '', items: [{ productId: '', quantity: 1 }] }); setError(''); setShowModal(true); }}><FatCowIcon name="add" size={17}/>Nova solicitação</button>}</div>
     <div className="grid gap-3">{requests.map((request) => {
       const sourceResponsible = manager || (canManage && userLocationIds.includes(request.source?.id));
       const destinationResponsible = manager || userLocationIds.includes(request.destination.id);

@@ -10,10 +10,13 @@ import { createUuid } from '../../lib/uuid';
 import { useTreasuryAction } from './useTreasuryAction';
 import { DailyInput, DailyPage, DailyRow, Point, currency, currentDate, formatDate, inputMoney, isLocked, treasuryApi } from './treasuryApi';
 import { dailyCells as cells, dailyHeaders as headers, dailyReport } from './consolidatedPdf';
+import { useAuth } from '../../context/AuthContext';
+import { preferredWorkLocation } from '../../lib/workLocation';
 const brands = ['VISA', 'MASTERCARD', 'ELO', 'AMERICAN EXPRESS', 'HIPERCARD'];
 type DailyForm = DailyInput & { id: string; editing: boolean; originalDate: string };
 
 export default function TreasuryDaily() {
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const today = currentDate();
   const from = params.get('from') || `${today.slice(0, 7)}-01`;
@@ -65,7 +68,8 @@ export default function TreasuryDaily() {
   const edit = (row?: DailyRow) => {
     if (row) setForm({ ...row, date: row.date.slice(0, 10), originalDate: row.date, editing: true });
     else {
-      const defaultPoint = activePoints.find((point) => point.id === locationId) || (activePoints.length === 1 ? activePoints[0] : undefined);
+      const preferredPoint = locationId || preferredWorkLocation(user?.workLocation, 'allowsSale');
+      const defaultPoint = activePoints.find((point) => point.id === preferredPoint) || (activePoints.length === 1 ? activePoints[0] : undefined);
       setForm({ id: createUuid(), editing: false, date: today, originalDate: today, locationId: defaultPoint?.id || '', brand: '', amount: '' });
     }
   };

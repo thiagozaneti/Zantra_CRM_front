@@ -28,12 +28,14 @@ export default function DesktopPrinterPanel({ canManage }: { canManage: boolean 
 
   return <section className="space-y-3 rounded-sm border border-surface-200 bg-white p-4 lg:p-5">
     <h2 className="font-semibold">Impressora nativa deste caixa</h2>
-    <p className="text-sm text-surface-600">Escolha a térmica para o Zantra. A impressora padrão do Windows não será alterada.</p>
+    <p className="text-sm text-surface-600">O Desktop procura uma impressora instalada no Windows. Não é preciso definir uma impressora padrão.</p>
+    {saved?.automatic && <p className="text-sm font-medium">{saved.available ? `Detectada automaticamente: ${saved.label}` : 'Nenhuma impressora física detectada com segurança. Confira o driver ou escolha uma impressora abaixo.'}</p>}
+    {saved && saved.automatic === undefined && <Notice tone="info">Atualize o RPCC SYS Desktop para habilitar a detecção automática.</Notice>}
     {saved?.printerId && !saved.available && <Notice tone="warning">A impressora salva está indisponível. Confira o cabo ou selecione outra impressora.</Notice>}
     {!canManage && <p className="text-sm">{saved?.label || 'Nenhuma impressora configurada.'}</p>}
     {canManage && <div className="flex flex-wrap items-end gap-3">
       <label className="block text-sm">Impressora<select className="mt-1 block" value={selected} onChange={(event) => setSelected(event.target.value)}>
-        <option value="">Selecione uma impressora</option>
+        <option value="">{saved?.automatic === undefined ? 'Selecione uma impressora' : 'Detectar automaticamente'}</option>
         {selected && !printers.some((item) => item.id === selected) && <option value={selected}>{saved?.label || selected} (indisponível)</option>}
         {printers.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
       </select></label>
@@ -41,7 +43,7 @@ export default function DesktopPrinterPanel({ canManage }: { canManage: boolean 
         <option value="80">80 mm</option><option value="58">58 mm</option>
       </select></label>
       <button type="button" className="btn-secondary" disabled={busy} onClick={() => void load()}>Atualizar lista</button>
-      <button type="button" className="btn-primary" disabled={busy || !printers.some((item) => item.id === selected)} onClick={() => void run(async () => {
+      <button type="button" className="btn-primary" disabled={busy || (selected ? !printers.some((item) => item.id === selected) : saved?.automatic === undefined)} onClick={() => void run(async () => {
         setSaved(await nativePrintAction((desktop) => desktop.selectPrinter(selected, paper)));
         setFeedback({ error: false, message: 'Impressora salva neste caixa.' });
       })}>Salvar impressora</button>

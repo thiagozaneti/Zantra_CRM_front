@@ -7,15 +7,18 @@ import { hasActionPermission } from '../components/Layout';
 import { quantityStep } from '../lib/quantity';
 import PageHeader from '../components/PageHeader';
 import { displayPeriod, emptyResults, ResultsSummary } from '../components/DataControls';
+import { useAuth } from '../context/AuthContext';
+import { preferredWorkLocation } from '../lib/workLocation';
 
 export default function Stock() {
+  const { user } = useAuth();
   const { showToast } = useToast();
   const [stocks, setStocks] = useState<any[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  const [fLocationId, setFLocationId] = useState('');
+  const [fLocationId, setFLocationId] = useState(() => preferredWorkLocation(user?.workLocation));
   const [fCategory, setFCategory] = useState('');
   const [fProductId, setFProductId] = useState('');
   const [search, setSearch] = useState('');
@@ -78,7 +81,7 @@ export default function Stock() {
     if (stock) {
       setAdjustForm({ productId: stock.product.id, locationId: stock.location.id, newQty: stock.quantity, minStock: stock.effectiveMinStock ?? stock.product.minStock ?? 0, reason: '' });
     } else {
-      setAdjustForm({ productId: '', locationId: '', newQty: 0, minStock: 0, reason: '' });
+      setAdjustForm({ productId: '', locationId: preferredWorkLocation(user?.workLocation), newQty: 0, minStock: 0, reason: '' });
     }
     setShowAdjustModal(true); setError('');
   };

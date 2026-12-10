@@ -6,6 +6,7 @@ import TreasuryDaily from '../pages/treasury/TreasuryDaily';
 import { treasuryApi } from '../pages/treasury/treasuryApi';
 
 vi.mock('../components/Layout', () => ({ hasActionPermission: (key: string) => key.endsWith('-write') }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('../components/ConfirmDialog', () => ({ useConfirm: () => ({ prompt: vi.fn() }) }));
 vi.mock('../components/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 

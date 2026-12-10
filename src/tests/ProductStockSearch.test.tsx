@@ -7,6 +7,7 @@ import { productLabel } from '../lib/productLabel';
 vi.mock('../lib/api', () => ({ api: { getStock: vi.fn(), getReferenceLocations: vi.fn(), getReferenceProducts: vi.fn() } }));
 vi.mock('../components/Layout', () => ({ hasActionPermission: () => false }));
 vi.mock('../components/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
 
 beforeEach(() => {
   vi.clearAllMocks();

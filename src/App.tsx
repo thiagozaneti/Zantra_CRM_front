@@ -42,7 +42,10 @@ function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   if (loading) return <div className="flex items-center justify-center h-screen"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600"></div></div>;
   if (user?.mustChangePassword && pathname !== '/security') return <Navigate to="/security" replace />;
-  return user ? <>{children}</> : <Navigate to="/login" />;
+  if (!user || (!user.mustChangePassword && user.workLocationConfirmed === false)) {
+    return <Navigate to="/login" state={{ returnTo: pathname }} replace />;
+  }
+  return <>{children}</>;
 }
 
 function ProtectedRoute({ module, allowed = true, children }: { module: string; allowed?: boolean; children: React.ReactNode }) {

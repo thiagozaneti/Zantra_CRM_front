@@ -8,6 +8,7 @@ export interface DesktopPrinterSettings {
   label: string | null;
   paper: 58 | 80;
   available: boolean;
+  automatic?: boolean;
 }
 
 type NativeResult<T = undefined> = { ok: true; value: T } | { ok: false; message: string };
@@ -17,6 +18,7 @@ interface DesktopBridge {
   selectPrinter(printerId: string, paper: 58 | 80): Promise<NativeResult<DesktopPrinterSettings>>;
   testPrinter(): Promise<NativeResult>;
   printSale(saleId: string, reprint: boolean): Promise<NativeResult>;
+  setSaleInProgress?(busy: boolean): Promise<NativeResult>;
 }
 
 declare global {

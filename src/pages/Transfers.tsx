@@ -8,8 +8,11 @@ import { hasActionPermission } from '../components/Layout';
 import { quantityStep } from '../lib/quantity';
 import { useConfirm } from '../components/ConfirmDialog';
 import { Pagination } from '../components/DataControls';
+import { useAuth } from '../context/AuthContext';
+import { preferredWorkLocation } from '../lib/workLocation';
 
 export default function Transfers() {
+  const { user } = useAuth();
   const { showToast } = useToast();
   const { confirm, prompt } = useConfirm();
   const [transfers, setTransfers] = useState<any[]>([]);
@@ -100,7 +103,9 @@ export default function Transfers() {
   };
 
   const openNew = () => {
-    setForm({ originId: '', destinationId: '', productId: '', quantity: 0, withdrawnById: '', receivedById: '', notes: '', requiresConfirmation: false, requestNegativeException: false });
+    const originId = preferredWorkLocation(user?.workLocation, 'allowsTransferOrigin');
+    const destinationId = originId ? '' : preferredWorkLocation(user?.workLocation, 'allowsTransferDestination');
+    setForm({ originId, destinationId, productId: '', quantity: 0, withdrawnById: '', receivedById: '', notes: '', requiresConfirmation: false, requestNegativeException: false });
     setAvailableProducts([]);
     setAvailableQty(null);
     setShowModal(true); setError('');

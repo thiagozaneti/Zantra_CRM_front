@@ -60,6 +60,9 @@ export async function request(url: string, options: RequestInit = {}) {
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: 'Erro na requisição' }));
     const parsed = readableError(err, res.status);
+    if (parsed.code === 'WORK_LOCATION_REQUIRED' && window.location.pathname !== '/login') {
+      window.dispatchEvent(new Event('zantra-work-location-required'));
+    }
     throw new ApiError(parsed.message, res.status, parsed.code);
   }
 
@@ -80,6 +83,9 @@ export const api = {
     request('/auth/web/login', { method: 'POST', body: JSON.stringify({ email: identifier, password }) }),
   logout: () => request('/auth/web/logout', { method: 'POST' }),
   getMe: (signal?: AbortSignal) => request('/auth/me', { signal }),
+  getWorkLocations: (signal?: AbortSignal) => request('/auth/web/work-location', { signal }),
+  confirmWorkLocation: (locationId: string | null) =>
+    request('/auth/web/work-location', { method: 'PUT', body: JSON.stringify({ locationId }) }),
   getSessions: () => request('/auth/sessions'),
   revokeSession: (id: string) => request(`/auth/sessions/${id}`, { method: 'DELETE' }),
   changePassword: (data: any) => request('/auth/change-password', { method: 'PUT', body: JSON.stringify(data) }),

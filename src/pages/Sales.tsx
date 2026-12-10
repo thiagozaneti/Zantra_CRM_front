@@ -5,6 +5,7 @@ import FatCowIcon from '../components/FatCowIcon';
 import { api } from '../lib/api';
 import { useToast } from '../components/Toast';
 import { useAuth } from '../context/AuthContext';
+import { preferredWorkLocation } from '../lib/workLocation';
 import { hasActionPermission } from '../components/Layout';
 import { isDiscreteUnit, quantityStep } from '../lib/quantity';
 import { useConfirm } from '../components/ConfirmDialog';
@@ -125,12 +126,14 @@ export default function Sales() {
 
   useEffect(() => {
     api.getReferenceLocations().then((data) => {
-      data = data.filter((location: any) => location.allowsSale && (user?.role !== 'FRENTE_VENDAS' || (user.locations?.map((item) => item.id) || (user.assignedLocationId ? [user.assignedLocationId] : [])).includes(location.id)));
+      const linked = user?.locations?.length ? user.locations.map((item) => item.id) : [user?.assignedLocationId];
+      data = data.filter((location: any) => location.allowsSale && (user?.role !== 'FRENTE_VENDAS' || linked.includes(location.id)));
       setBars(data);
       const saved = localStorage.getItem(`zantra_sale_location_${user?.id || 'anonymous'}`);
-      const preferred = saved || (user?.locations?.length === 1 ? user.locations[0].id : user?.assignedLocationId);
+      let preferred = preferredWorkLocation(user?.workLocation, 'allowsSale');
+      if (!user?.workLocation) preferred = saved || (user?.locations?.length === 1 ? user.locations[0].id : user?.assignedLocationId) || '';
       if (preferred && data.some((location: any) => location.id === preferred)) setLocationId(preferred);
-      else if (data.length === 1) setLocationId(data[0].id);
+      else if (!user?.workLocation && data.length === 1) setLocationId(data[0].id);
     }).catch(() => undefined);
   }, []);
 
@@ -166,7 +169,8 @@ export default function Sales() {
     };
     refresh();
     window.addEventListener('focus', refresh);
-    return () => { current = false; window.removeEventListener('focus', refresh); };
+    const timer = setInterval(refresh, 30_000);
+    return () => { current = false; clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [printMode]);
 
   useEffect(() => {
@@ -263,6 +267,7 @@ export default function Sales() {
     savingRef.current = true;
     setSaving(true); setError(''); setOperationStatus('Registrando venda');
     try {
+      if (window.rpccDesktop?.setSaleInProgress) await window.rpccDesktop.setSaleInProgress(true).catch(() => {});
       const sale = await api.createSale({
         locationId, paymentMethod, discount, customerName: null, notes: null,
         comandaId: selectedCommand?.comandaId || null, requestId: createUuid(), printReceipt: !direct,
@@ -300,7 +305,10 @@ export default function Sales() {
       try { setProducts(await api.getSaleProducts(locationId)); } catch { setProducts([]); showToast('warning', 'Venda concluída, mas não foi possível atualizar o estoque. Selecione o local novamente.'); }
       void loadSales();
     } catch (err: any) { setError(err.message); showToast('error', err.message); }
-    finally { savingRef.current = false; setSaving(false); }
+    finally {
+      void window.rpccDesktop?.setSaleInProgress?.(false).catch(() => {});
+      savingRef.current = false; setSaving(false);
+    }
   };
 
   useEffect(() => {

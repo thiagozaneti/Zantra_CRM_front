@@ -6,9 +6,12 @@ import { api } from '../lib/api';
 import { hasActionPermission } from '../components/Layout';
 import { useToast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmDialog';
+import { useAuth } from '../context/AuthContext';
+import { preferredWorkLocation } from '../lib/workLocation';
 const money = (value: any) => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 export default function Closings() {
-  const today = new Date().toISOString().slice(0, 10); const [form, setForm] = useState({ start: today, end: today, locationId: '', notes: '' }); const [locations, setLocations] = useState<any[]>([]); const [preview, setPreview] = useState<any>(null); const [rows, setRows] = useState<any[]>([]); const { showToast } = useToast(); const { confirm } = useConfirm(); const canCreate = hasActionPermission('closing:create'); const canApprove = hasActionPermission('closing:approve');
+  const { user } = useAuth();
+  const today = new Date().toISOString().slice(0, 10); const [form, setForm] = useState({ start: today, end: today, locationId: preferredWorkLocation(user?.workLocation), notes: '' }); const [locations, setLocations] = useState<any[]>([]); const [preview, setPreview] = useState<any>(null); const [rows, setRows] = useState<any[]>([]); const { showToast } = useToast(); const { confirm } = useConfirm(); const canCreate = hasActionPermission('closing:create'); const canApprove = hasActionPermission('closing:approve');
   const load = () => api.getClosings().then(setRows).catch(() => showToast('error', 'Não foi possível carregar os fechamentos. Tente novamente.')); useEffect(() => { load(); api.getReferenceLocations().then(setLocations).catch(() => showToast('error', 'Não foi possível carregar os locais.')); }, []);
   const previewData = async () => { const params = new URLSearchParams({ start: form.start, end: form.end }); if (form.locationId) params.set('locationId', form.locationId); try { setPreview(await api.previewClosing(params.toString())); } catch (err: any) { showToast('error', err.message); } };
   const close = async () => { const ok = await confirm({ title: 'Fechar período', message: 'Os indicadores atuais serão registrados como fotografia permanente deste período.', confirmText: 'Gerar fechamento', type: 'info' }); if (!ok) return; try { await api.createClosing(form); setPreview(null); showToast('success', 'Fechamento gerado'); load(); } catch (err: any) { showToast('error', err.message); } };

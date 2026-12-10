@@ -8,6 +8,8 @@ import { hasActionPermission } from '../components/Layout';
 import PdfButton from '../components/PdfButton';
 import { type ClubReport, pdfMoney, pdfQuantity } from '../lib/clubReportPdf';
 import { centsCurrency, toCents } from './treasury/pdfMoney';
+import { useAuth } from '../context/AuthContext';
+import { preferredWorkLocation } from '../lib/workLocation';
 
 const reportTypes = [
   { id: 'entries', label: 'Entradas' },
@@ -38,6 +40,7 @@ const transferStatuses: Record<string, string> = { PENDENTE_APROVACAO: 'Aguardan
   CONCLUIDA: 'Concluída', ESTORNADA: 'Estornada', REJEITADA: 'Rejeitada' };
 
 export default function Reports() {
+  const { user } = useAuth();
   const canExport = hasActionPermission('reports:export');
   const [selectedReport, setSelectedReport] = useState('entries');
   const [data, setData] = useState<any[]>([]);
@@ -52,7 +55,7 @@ export default function Reports() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [productId, setProductId] = useState('');
-  const [locationId, setLocationId] = useState('');
+  const [locationId, setLocationId] = useState(() => preferredWorkLocation(user?.workLocation));
   const [userId, setUserId] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('');
   const allowsPeriod = selectedReport !== 'stock';

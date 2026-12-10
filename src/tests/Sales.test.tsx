@@ -12,7 +12,8 @@ vi.mock('../lib/saleReceipt', async (original) => ({ ...await original<typeof im
 const confirmChange = vi.hoisted(() => vi.fn());
 vi.mock('../components/ConfirmDialog', () => ({ useConfirm: () => ({ prompt: vi.fn(), confirm: confirmChange }) }));
 vi.mock('../components/Layout', () => ({ hasActionPermission: (permission: string) => ['sales:view', 'sales:create', 'sales:reverse'].includes(permission) }));
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { role: 'ADMINISTRADOR', locations: [{ id: 'bar-1' }] } }) }));
+const account = vi.hoisted(() => ({ role: 'ADMINISTRADOR', locations: [{ id: 'bar-1' }], workLocation: null as null | { id: string; allowsSale: boolean } }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: account }) }));
 vi.mock('../components/RFIDCommandPanel', () => ({ default: ({ onSelect, cardInputRef }: any) => <><input aria-label="Número ou leitura da comanda" ref={cardInputRef}/><button onClick={() => onSelect({ comandaId: 'comanda-1', cardCode: '1234', valorTotal: 20, status: 'active' })}>Simular comanda</button></> }));
 vi.mock('../lib/uuid', () => ({ createUuid: () => 'requisicao-1' }));
 
@@ -26,6 +27,7 @@ const directSale = { id: 'sale-1', number: 12, createdAt: '2026-12-01T12:00:00Z'
 describe('Frente de vendas', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    account.workLocation = null;
     confirmChange.mockResolvedValue(true);
     vi.mocked(printSaleReceipt).mockReset();
     vi.mocked(api.getReferenceLocations).mockResolvedValue([{ id: 'bar-1', name: 'Bar', allowsSale: true }]);
@@ -35,6 +37,18 @@ describe('Frente de vendas', () => {
     vi.mocked(api.createSale).mockResolvedValue({ number: 1, totalAmount: 10, printWarning: { message: 'Sem impressora' } });
   });
   afterEach(() => { cleanup(); localStorage.clear(); Reflect.deleteProperty(window, 'rpccDesktop'); });
+
+  it('usa o local da sessão em vez da preferência antiga do caixa', async () => {
+    account.workLocation = { id: 'bar-2', allowsSale: true };
+    localStorage.setItem('zantra_sale_location_anonymous', 'bar-1');
+    vi.mocked(api.getReferenceLocations).mockResolvedValue([
+      { id: 'bar-1', name: 'Bar 1', allowsSale: true },
+      { id: 'bar-2', name: 'Bar 2', allowsSale: true },
+    ]);
+    render(<Sales/>);
+    await waitFor(() => expect(screen.getByLabelText<HTMLSelectElement>('Local de venda *').value).toBe('bar-2'));
+    expect(api.getSaleProducts).toHaveBeenCalledWith('bar-2');
+  });
 
   it('no desktop imprime a venda registrada pelo ID e reimprime sem acionar a fila', async () => {
     const printSale = vi.fn().mockResolvedValue({ ok: true, value: undefined });

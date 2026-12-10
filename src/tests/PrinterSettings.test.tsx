@@ -38,13 +38,14 @@ it('no Desktop abre no modo Nativo e permite salvar a fila e a largura da bobina
   const queue = { printerId: 'elgin', label: 'Elgin i9', paper: 58, available: true };
   const selectPrinter = vi.fn().mockResolvedValue({ ok: true, value: queue });
   Object.defineProperty(window, 'rpccDesktop', { configurable: true, value: {
-    getPrinterSettings: vi.fn().mockResolvedValue({ ok: true, value: { printerId: null, label: null, paper: 80, available: false } }),
+    getPrinterSettings: vi.fn().mockResolvedValue({ ok: true, value: { printerId: null, label: 'Elgin i9', paper: 80, available: true, automatic: true } }),
     listPrinters: vi.fn().mockResolvedValue({ ok: true, value: [{ id: 'elgin', label: 'Elgin i9' }] }),
     selectPrinter,
   } });
   render(<PrinterSettings/>);
   expect(screen.getByLabelText<HTMLSelectElement>('Modo de impressão deste caixa').value).toBe('native');
   await screen.findByRole('option', { name: 'Elgin i9' });
+  expect(screen.getByText('Detectada automaticamente: Elgin i9')).toBeTruthy();
   fireEvent.change(screen.getByLabelText('Impressora', { exact: true }), { target: { value: 'elgin' } });
   fireEvent.change(screen.getByLabelText('Bobina'), { target: { value: '58' } });
   fireEvent.click(screen.getByRole('button', { name: 'Salvar impressora' }));

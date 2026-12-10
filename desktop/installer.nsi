@@ -1,5 +1,8 @@
 Unicode true
 RequestExecutionLevel user
+!ifdef UPDATE_TARGET
+SilentInstall silent
+!endif
 !ifdef LOCAL_TEST
 SetCompress off
 !else
@@ -24,6 +27,7 @@ UninstallIcon "${APP_ROOT}\rpcc.ico"
 
 Var Payload
 Var Processor
+SetOverwrite on
 
 !define MUI_ABORTWARNING
 !insertmacro MUI_PAGE_INSTFILES
@@ -42,7 +46,7 @@ Function .onInit
 
   ${If} ${IsWin7}
     ${IfNot} ${AtLeastServicePack} 1
-      MessageBox MB_ICONSTOP "O RPCC SYS Desktop requer Windows 7 com Service Pack 1."
+      MessageBox MB_ICONSTOP "O RPCC SYS Desktop requer Windows 7 com Service Pack 1." /SD IDOK
       Abort
     ${EndIf}
     ${If} $Processor == 0
@@ -58,9 +62,15 @@ Function .onInit
     ${EndIf}
   ${EndIf}
   ${If} $Payload == ""
-    MessageBox MB_ICONSTOP "Este Windows não é compatível. Use Windows 7 SP1 (32 ou 64 bits) ou Windows 10/11 de 64 bits."
+    MessageBox MB_ICONSTOP "Este Windows não é compatível. Use Windows 7 SP1 (32 ou 64 bits) ou Windows 10/11 de 64 bits." /SD IDOK
     Abort
   ${EndIf}
+!ifdef UPDATE_TARGET
+  ${If} $Payload != "${UPDATE_TARGET}"
+    SetErrorLevel 2
+    Abort
+  ${EndIf}
+!endif
 FunctionEnd
 
 !macro InstallPayload TARGET
@@ -72,6 +82,9 @@ FunctionEnd
 
 Section "RPCC SYS Desktop"
   ClearErrors
+!ifdef UPDATE_TARGET
+  !insertmacro InstallPayload "${UPDATE_TARGET}"
+!else
   ${If} $Payload == "win7-x86"
     !insertmacro InstallPayload "win7-x86"
   ${ElseIf} $Payload == "win7-x64"
@@ -81,23 +94,36 @@ Section "RPCC SYS Desktop"
   ${Else}
     !insertmacro InstallPayload "modern-x64"
   ${EndIf}
+!endif
   IfErrors install_failed
+!ifndef UPDATE_TARGET
 
   SetOutPath "$INSTDIR"
+  File "/oname=RPCC-Launcher.exe" "${LAUNCHER_EXE}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$DESKTOP\RPCC SYS Desktop.lnk" "$INSTDIR\app-${APP_VERSION}-$Payload\runtime\RPCC-SYS.exe" "" "$INSTDIR\app-${APP_VERSION}-$Payload\runtime\resources\app\rpcc.ico"
-  CreateShortcut "$SMPROGRAMS\RPCC SYS Desktop.lnk" "$INSTDIR\app-${APP_VERSION}-$Payload\runtime\RPCC-SYS.exe" "" "$INSTDIR\app-${APP_VERSION}-$Payload\runtime\resources\app\rpcc.ico"
+  CreateShortcut "$DESKTOP\RPCC SYS Desktop.lnk" "$INSTDIR\RPCC-Launcher.exe"
+  CreateShortcut "$SMPROGRAMS\RPCC SYS Desktop.lnk" "$INSTDIR\RPCC-Launcher.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPCCSYSDesktop" "DisplayName" "RPCC SYS Desktop"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPCCSYSDesktop" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPCCSYSDesktop" "UninstallString" '$\"$INSTDIR\Uninstall.exe$\"'
   IfErrors install_failed
+  FileOpen $0 "$INSTDIR\active.setup.part" w
+  IfErrors install_failed
+  FileWrite $0 "app-${APP_VERSION}-$Payload"
+  FileClose $0
+  IfErrors install_failed
+  System::Call 'kernel32::MoveFileExW(w "$INSTDIR\active.setup.part", w "$INSTDIR\active.txt", i 9) i .r0'
+  StrCmp $0 0 install_failed
+!endif
   Goto install_done
   install_failed:
-    MessageBox MB_ICONSTOP "Não foi possível gravar o aplicativo. Feche o RPCC SYS Desktop e tente novamente."
+    SetErrorLevel 2
+    MessageBox MB_ICONSTOP "Não foi possível gravar o aplicativo. Feche o RPCC SYS Desktop e tente novamente." /SD IDOK
     Abort
   install_done:
 SectionEnd
 
+!ifndef UPDATE_TARGET
 Section "Uninstall"
   StrCpy $INSTDIR "$LOCALAPPDATA\RPCC SYS Desktop"
   Delete "$DESKTOP\RPCC SYS Desktop.lnk"
@@ -111,6 +137,12 @@ Section "Uninstall"
     Goto uninstall_apps
   uninstall_done:
   FindClose $0
+  Delete "$INSTDIR\RPCC-Launcher.exe"
+  Delete "$INSTDIR\active.txt"
+  Delete "$INSTDIR\previous.txt"
+  Delete "$INSTDIR\active.part"
+  Delete "$INSTDIR\active.setup.part"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
 SectionEnd
+!endif

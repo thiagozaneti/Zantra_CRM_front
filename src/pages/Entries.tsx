@@ -6,6 +6,7 @@ import { useToast } from '../components/Toast';
 import FatCowIcon from '../components/FatCowIcon';
 import { hasActionPermission } from '../components/Layout';
 import { useAuth } from '../context/AuthContext';
+import { preferredWorkLocation } from '../lib/workLocation';
 import { quantityStep } from '../lib/quantity';
 import { Pagination } from '../components/DataControls';
 import SupplierField from '../components/SupplierField';
@@ -32,7 +33,7 @@ export default function Entries() {
   const [fStartDate, setFStartDate] = useState('');
   const [fEndDate, setFEndDate] = useState('');
   const [fProductId, setFProductId] = useState('');
-  const [fLocationId, setFLocationId] = useState('');
+  const [fLocationId, setFLocationId] = useState(() => preferredWorkLocation(user?.workLocation));
 
   useEffect(() => { loadEntries(); loadUnassigned(); loadRefs(); }, [pagination.page, fStartDate, fEndDate, fProductId, fLocationId]);
 
@@ -92,6 +93,13 @@ export default function Entries() {
   const allowedLocations = locations.filter((location: any) => location.acceptsEntry && (
     selectedProduct?.supplyFlow === 'CAMARA_FRIA_OBRIGATORIA' ? location.type === 'CAMARA_FRIA' : true
   ) && location.type !== 'NAO_ATRIBUIDO');
+  const changeProduct = (productId: string) => {
+    const product = selectableProducts.find((item) => item.id === productId);
+    const local = locations.find((item) => item.id === (form.locationId || user?.workLocation?.id));
+    const compatible = product && local?.acceptsEntry && local.type !== 'NAO_ATRIBUIDO' &&
+      (product.supplyFlow !== 'CAMARA_FRIA_OBRIGATORIA' || local.type === 'CAMARA_FRIA');
+    setForm({ ...form, productId, locationId: compatible ? local.id : '', unit: product?.unit || 'un' });
+  };
 
   const allocate = async () => {
     if (!allocating || !allocation.destinationId || allocation.quantity <= 0) return setError('Informe destino e quantidade para destinar o item');
@@ -229,7 +237,7 @@ export default function Entries() {
               {error && <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-sm text-sm">{error}</div>}
               <div>
                 <label htmlFor="entry-product" className="block text-sm font-medium text-surface-700 mb-1.5">Produto *</label>
-                <select id="entry-product" value={form.productId} onChange={(e) => { const p = products.find((p: any) => p.id === e.target.value); setForm({ ...form, productId: e.target.value, locationId: '', unit: p?.unit || 'un' }); }} className="w-full">
+                <select id="entry-product" value={form.productId} onChange={(e) => changeProduct(e.target.value)} className="w-full">
                   <option value="">Selecione...</option>
                   {selectableProducts.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>

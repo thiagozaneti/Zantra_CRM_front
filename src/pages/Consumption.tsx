@@ -5,6 +5,8 @@ import { useToast } from '../components/Toast';
 import { hasActionPermission } from '../components/Layout';
 import { quantityStep } from '../lib/quantity';
 import { useConfirm } from '../components/ConfirmDialog';
+import { useAuth } from '../context/AuthContext';
+import { preferredWorkLocation } from '../lib/workLocation';
 
 const consumptionTypes = [
   { value: 'NORMAL', label: 'Uso normal' },
@@ -18,6 +20,7 @@ const consumptionTypes = [
 const typeLabel = (value: string) => consumptionTypes.find((item) => item.value === value)?.label || value;
 
 export default function Consumption() {
+  const { user } = useAuth();
   const { showToast } = useToast();
   const { prompt } = useConfirm();
   const [rows, setRows] = useState<any[]>([]);
@@ -31,12 +34,17 @@ export default function Consumption() {
   const canReverse = hasActionPermission('consumption:reverse');
 
   const load = async () => {
-    try { setRows(await api.getConsumption()); } catch (err: any) { showToast('error', err.message); }
+    const local = preferredWorkLocation(user?.workLocation);
+    try { setRows(await api.getConsumption(local ? new URLSearchParams({ locationId: local }).toString() : undefined)); }
+    catch (err: any) { showToast('error', err.message); }
   };
 
   useEffect(() => {
     load();
-    api.getReferenceLocations().then((result) => setLocations(Array.isArray(result) ? result : (result?.data || []))).catch(() => undefined);
+    api.getReferenceLocations().then((result) => {
+      const rows = Array.isArray(result) ? result : (result?.data || []);
+      setLocations(rows.filter((location: any) => location.allowsConsumption && location.type !== 'NAO_ATRIBUIDO'));
+    }).catch(() => undefined);
   }, []);
 
   const loadAvailableProducts = async (locationId: string) => {
@@ -72,8 +80,9 @@ export default function Consumption() {
 
   const openNew = () => {
     setError('');
-    setProducts([]);
-    setForm({ locationId: '', productId: '', quantity: 0, type: 'NORMAL', reason: '' });
+    const locationId = preferredWorkLocation(user?.workLocation, 'allowsConsumption');
+    setForm({ locationId, productId: '', quantity: 0, type: 'NORMAL', reason: '' });
+    void loadAvailableProducts(locationId);
     setShowModal(true);
   };
 
