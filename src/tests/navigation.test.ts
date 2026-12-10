@@ -43,6 +43,14 @@ describe('Navegação por áreas', () => {
     expect(new Set(paths).size).toBe(paths.length);
     expect(activeNavigation('/treasury/lock')?.id).toBe('treasury');
   });
+  it('mantém os locais na Administração e separa a navegação de materiais do estoque de venda', () => {
+    expect(activeNavigation('/locations')?.id).toBe('admin');
+    expect(visibleNavigation(['stock:view', 'locations:view']).find(({ id }) => id === 'stock')?.pages.map(({ path }) => path)).toEqual(['/stock']);
+    expect(visibleNavigation(['stock:view']).some(({ id }) => id === 'materials')).toBe(false);
+    const modules = visibleNavigation(['materials:view']);
+    expect(modules.map(({ id }) => id)).toEqual(['home', 'materials']);
+    expect(modules[1].pages.map(({ path }) => path)).toEqual(['/materials/stock', '/materials/catalog', '/materials/transfers']);
+  });
   it('encontra telas sem exigir acentos e não inclui telas sem permissão', () => {
     const groups = visibleNavigation(['treasury:receipts-view', 'inventory:view']);
     expect(searchNavigation(groups, 'inventarios').map((page) => page.path)).toEqual(['/inventories']);

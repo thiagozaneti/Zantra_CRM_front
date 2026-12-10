@@ -14,6 +14,7 @@ export const treasuryContactsPath = '/treasury/contacts';
 const pageIcons: Partial<Record<string, FatCowName>> = {
   '/': 'house',
   '/stock': 'box', '/products': 'package', '/inventories': 'application_view_list', '/locations': 'map',
+  '/materials/stock': 'box', '/materials/catalog': 'package', '/materials/transfers': 'arrow_switch',
   '/entries': 'arrow_in', '/transfers': 'arrow_switch', '/supplies': 'lorry', '/consumption': 'basket',
   '/sales': 'cart', '/commands': 'creditcards', '/kiosks': 'umbrella', '/pending': 'text_list_bullets',
   '/closings': 'calendar', '/reports': 'chart_bar', '/audit': 'folder', '/contacts': 'group',
@@ -31,7 +32,11 @@ export const navigation: NavigationGroup[] = [
     { path: '/stock', label: 'Estoque', permission: 'stock:view', description: 'Consultar quantidades por local' },
     { path: '/products', label: 'Produtos', permission: 'products:view', description: 'Consultar e cadastrar produtos' },
     { path: '/inventories', label: 'Inventários', permission: 'inventory:view', description: 'Contar e conferir produtos' },
-    { path: '/locations', label: 'Locais', permission: 'locations:view', description: 'Consultar locais de trabalho' },
+  ] },
+  { id: 'materials', label: 'Materiais de Uso e Consumo', icon: 'basket', pages: [
+    { path: '/materials/stock', label: 'Estoque de materiais', permission: 'materials:view', description: 'Consultar saldos e registrar entradas e baixas de materiais' },
+    { path: '/materials/catalog', label: 'Cadastro de materiais', permission: 'materials:view', description: 'Consultar e cadastrar materiais de uso e consumo' },
+    { path: '/materials/transfers', label: 'Transferências de materiais', permission: 'materials:view', description: 'Enviar materiais a locais cadastrados ou destinos informados' },
   ] },
   { id: 'movements', label: 'Movimentações', icon: 'arrow_switch', pages: [
     { path: '/entries', label: 'Entradas', permission: 'entries:view', description: 'Receber produtos' },
@@ -64,6 +69,7 @@ export const navigation: NavigationGroup[] = [
   ] },
   { id: 'admin', label: 'Administração', icon: 'cog', pages: [
     sharedContacts,
+    { path: '/locations', label: 'Locais', permission: 'locations:view', description: 'Consultar e administrar locais de trabalho' },
     { path: '/users', label: 'Usuários', permission: 'users:manage', description: 'Gerenciar acessos e permissões' },
     { path: '/printer', label: 'Impressora', permission: 'printer:view', description: 'Configurar impressoras e estações' },
     { path: '/security', label: 'Segurança', permission: 'security:view', description: 'Gerenciar senha e sessões' },

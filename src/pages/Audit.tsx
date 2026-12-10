@@ -3,6 +3,18 @@ import { useState, useEffect } from 'react';
 import { api } from '../lib/api';
 import { Pagination } from '../components/DataControls';
 import FatCowIcon from '../components/FatCowIcon';
+import { hasActionPermission } from '../components/Layout';
+
+const materialOperations: Record<string, string> = {
+  MATERIAL_CADASTRAR: 'Materiais: cadastro',
+  MATERIAL_EDITAR: 'Materiais: edição',
+  MATERIAL_ENTRADA: 'Materiais: entrada',
+  MATERIAL_BAIXA: 'Materiais: baixa',
+  MATERIAL_TRANSFERENCIA: 'Materiais: transferência',
+  MATERIAL_CONFIRMAR: 'Materiais: confirmação',
+  MATERIAL_ESTORNAR: 'Materiais: estorno',
+  MATERIAL_CANCELAR: 'Materiais: cancelamento',
+};
 
 export default function Audit() {
   const [logs, setLogs] = useState<any[]>([]);
@@ -51,6 +63,7 @@ export default function Audit() {
   };
 
   const getOpLabel = (op: string) => {
+    if (materialOperations[op]) return materialOperations[op];
     switch (op) {
       case 'ENTRADA': return 'Entrada';
       case 'TRANSFER': return 'Transferência';
@@ -101,6 +114,7 @@ export default function Audit() {
                   <option value="ENTRADA">Entrada</option>
                   <option value="TRANSFER">Transferência</option>
                   <option value="AJUSTE">Ajuste</option>
+                  {hasActionPermission('materials:view') && Object.entries(materialOperations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </div>
               <div>

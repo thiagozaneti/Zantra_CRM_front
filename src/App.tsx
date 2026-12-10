@@ -23,6 +23,7 @@ const Locations = lazy(() => import('./pages/Locations'));
 const Entries = lazy(() => import('./pages/Entries'));
 const Transfers = lazy(() => import('./pages/Transfers'));
 const Stock = lazy(() => import('./pages/Stock'));
+const Materials = lazy(() => import('./pages/Materials'));
 const Reports = lazy(() => import('./pages/Reports'));
 const Users = lazy(() => import('./pages/Users'));
 const Audit = lazy(() => import('./pages/Audit'));
@@ -87,6 +88,10 @@ function AppRoutes() {
         <Route path="transfers" element={<ProtectedRoute module="transfers"><Transfers /></ProtectedRoute>} />
         <Route path="supplies" element={<ProtectedRoute module="supplies"><Supplies /></ProtectedRoute>} />
         <Route path="stock" element={<ProtectedRoute module="stock"><Stock /></ProtectedRoute>} />
+        <Route path="materials" element={<Navigate to="/materials/stock" replace />} />
+        <Route path="materials/stock" element={<ProtectedRoute module="materials"><Materials key="stock" section="stock" /></ProtectedRoute>} />
+        <Route path="materials/catalog" element={<ProtectedRoute module="materials"><Materials key="catalog" section="catalog" /></ProtectedRoute>} />
+        <Route path="materials/transfers" element={<ProtectedRoute module="materials"><Materials key="transfers" section="transfers" /></ProtectedRoute>} />
         <Route path="consumption" element={<ProtectedRoute module="consumption"><Consumption /></ProtectedRoute>} />
         <Route path="sales" element={<ProtectedRoute module="sales"><Sales /></ProtectedRoute>} />
         <Route path="commands" element={<ProtectedRoute module="commands"><Commands /></ProtectedRoute>} />

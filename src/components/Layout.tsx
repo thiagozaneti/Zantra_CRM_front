@@ -18,6 +18,7 @@ const modulePermissions: Record<string, string> = {
   contacts: 'contacts:view',
   dashboard: 'dashboard:view', products: 'products:view', locations: 'locations:view', entries: 'entries:view',
   transfers: 'transfers:view', stock: 'stock:view', consumption: 'consumption:view', reports: 'reports:view',
+  materials: 'materials:view',
   users: 'users:manage', audit: 'audit:view', sales: 'sales:view',
   supplies: 'supplies:view',
   security: 'security:view',
