@@ -19,6 +19,11 @@ interface DesktopBridge {
   testPrinter(): Promise<NativeResult>;
   printSale(saleId: string, reprint: boolean): Promise<NativeResult>;
   setSaleInProgress?(busy: boolean): Promise<NativeResult>;
+  productionStatus?(): Promise<NativeResult<{ id: string; locationId: string } | null>>;
+  pairProduction?(code: string): Promise<NativeResult<{ id: string; locationId: string }>>;
+  unpairProduction?(): Promise<NativeResult>;
+  productionPrinters?(): Promise<NativeResult<{ name: string; label: string; offline: boolean; network: boolean }[]>>;
+  testProduction?(locationId: string, printerId: string): Promise<NativeResult>;
 }
 
 declare global {

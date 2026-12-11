@@ -1,6 +1,6 @@
 const { createHash } = require('node:crypto');
 const { readFile, writeFile, rename } = require('node:fs/promises');
-const { receiptHtml } = require('./receipt.cjs');
+const { receiptHtml, productionHtml } = require('./receipt.cjs');
 
 const virtualPrinter = /pdf|xps|onenote|\bfax\b|document writer|print to file|image writer/i;
 const virtualPort = /^(?:file|portprompt):$/i;
@@ -16,10 +16,14 @@ function physicalPrinters(printers, metadata = []) {
     if (virtualPrinter.test(model) || virtualPort.test(windows?.PortName || '')) return [];
     const offline = Boolean(item.status & 128) || windows?.WorkOffline === true ||
       windows?.PrinterStatus === 7 || [4, 9].includes(windows?.DetectedErrorState);
+    const port = windows?.PortName || '';
+    const network = windows?.Network === true || item.name.startsWith('\\\\') || port.startsWith('\\\\') ||
+      /^(?:IP_|WSD[-_]|IPP[:_]|https?:\/\/|(?:\d{1,3}\.){3}\d{1,3}(?:$|[_:]))/i.test(port);
     return [{
       id: makeId(item.name), label: item.displayName || item.name, name: item.name, offline,
       thermal: thermalPrinter.test(model), local: /^(?:USB\d+|DOT4(?:_?\d+)?|LPT\d+:?|COM\d+:?)$/i.test(windows?.PortName || ''),
       preferred: windows?.Default ?? item.isDefault === true,
+      network,
     }];
   });
 }
@@ -64,42 +68,64 @@ function makePrinting({ getPrinters, getMetadata = async () => [], settingsFile,
     return settings(selected, printers);
   };
 
-  let busy = false;
-  const print = async (sale, reprint) => {
-    if (busy) throw new Error('Já existe uma impressão sendo enviada.');
-    busy = true;
+  let tail = Promise.resolve();
+  const serialized = (work) => {
+    const result = tail.then(work);
+    tail = result.catch(() => {});
+    return result;
+  };
+  const spool = async (printer, paper, html) => {
     let win;
+    let started = false;
     try {
-      const saved = await read();
-      const printer = resolvePrinter(saved, await list());
-      if (!printer || printer.offline) {
-        if (saved.printerId) throw new Error('A impressora deste caixa está indisponível. Nenhum outro destino foi usado.');
-        throw new Error('Nenhuma impressora física pôde ser escolhida. Confira o driver ou selecione a impressora em Administração.');
-      }
       win = createPrintWindow();
-      const html = receiptHtml({ sale, reprint, paper: saved.paper, printer: printer.label });
       await win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
       const options = { silent: true, deviceName: printer.name, margins: { marginType: 'none' }, copies: 1 };
       if (legacy) {
         const height = await win.webContents.executeJavaScript('document.querySelector("main").getBoundingClientRect().height');
-        options.pageSize = { width: saved.paper * 1000, height: Math.max(40_000, Math.ceil((height / 96 * 25.4 + 2) * 1000)) };
+        options.pageSize = { width: paper * 1000, height: Math.max(40_000, Math.ceil((height / 96 * 25.4 + 2) * 1000)) };
       } else options.usePrinterDefaultPageSize = true;
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('O Windows não confirmou o envio. Confira o papel antes de reimprimir.')), 15_000);
         try {
+          started = true;
           win.webContents.print(options, (success) => {
             clearTimeout(timer);
             if (success) resolve();
-            else reject(new Error('O Windows não aceitou o envio. Confira a impressora e a bobina.'));
+            else {
+              const error = new Error('O Windows não aceitou o envio. Confira a impressora e a bobina.');
+              error.spoolRejected = true;
+              reject(error);
+            }
           });
         } catch (error) { clearTimeout(timer); reject(error); }
       });
+    } catch (error) {
+      if (!started) error.beforeSpool = true;
+      throw error;
     } finally {
       if (win && !win.isDestroyed()) win.destroy();
-      busy = false;
     }
   };
-  return { list, getSettings, select, print };
+  const print = (sale, reprint) => serialized(async () => {
+    const saved = await read();
+    const printer = resolvePrinter(saved, await list());
+    if (!printer || printer.offline) {
+      if (saved.printerId) throw new Error('A impressora deste caixa está indisponível. Nenhum outro destino foi usado.');
+      throw new Error('Nenhuma impressora física pôde ser escolhida. Confira o driver ou selecione a impressora em Administração.');
+    }
+    return spool(printer, saved.paper, receiptHtml({ sale, reprint, paper: saved.paper, printer: printer.label }));
+  });
+  const printProduction = (queue, ticket, reprint) => serialized(async () => {
+    const printer = (await list()).find((item) => item.name === queue && !item.offline);
+    if (!printer || ![58, 80].includes(ticket.paper)) {
+      const error = new Error('Fila de produção indisponível neste computador. Nenhum outro destino foi usado.');
+      error.beforeSpool = true;
+      throw error;
+    }
+    return spool(printer, ticket.paper, productionHtml(ticket, reprint));
+  });
+  return { list, getSettings, select, print, printProduction };
 }
 
 module.exports = { makePrinting, physicalPrinters, automaticPrinter };

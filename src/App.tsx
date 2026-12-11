@@ -36,6 +36,7 @@ const Closings = lazy(() => import('./pages/Closings'));
 const Inventories = lazy(() => import('./pages/Inventories'));
 const Commands = lazy(() => import('./pages/Commands'));
 const PrinterSettings = lazy(() => import('./pages/PrinterSettings'));
+const ProductionMesh = lazy(() => import('./pages/ProductionMesh'));
 const Kiosks = lazy(() => import('./pages/Kiosks'));
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
@@ -114,6 +115,7 @@ function AppRoutes() {
         <Route path="treasury/lock" element={<ProtectedRoute module="treasury-lock"><TreasuryLock /></ProtectedRoute>} />
         <Route path="inventories" element={<ProtectedRoute module="inventory"><Inventories /></ProtectedRoute>} />
         <Route path="printer" element={<ProtectedRoute module="printer"><PrinterSettings /></ProtectedRoute>} />
+        <Route path="production-printing" element={<ProtectedRoute module="production"><ProductionMesh /></ProtectedRoute>} />
         <Route path="kiosks" element={<ProtectedRoute module="kiosks"><Kiosks /></ProtectedRoute>} />
       </Route>
     </Routes>

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, net } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, net, safeStorage } = require('electron');
 const path = require('node:path');
 const { readFileSync } = require('node:fs');
 const { makePrinting } = require('./printing.cjs');
@@ -6,6 +6,7 @@ const { makeWindowsPrinterMetadata } = require('./windows-printers.cjs');
 const { makeUpdater, makeUpdateRequest } = require('./updater.cjs');
 const { targetFor } = require('./update-protocol.cjs');
 const { version } = require('./package.json');
+const { makeProductionWorker, header: stationHeader } = require('./production.cjs');
 
 const origin = 'https://zantraerp.com.br';
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
@@ -23,11 +24,16 @@ function trustedUrl(url) {
   try { return new URL(url).origin === origin; } catch { return false; }
 }
 
-function requestJson(endpoint) {
+function requestJson(endpoint, { body, headers = {} } = {}) {
   return new Promise((resolve, reject) => {
-    const request = net.request({ url: origin + endpoint, session: mainWindow.webContents.session, origin, credentials: 'include', redirect: 'error' });
+    const request = net.request({ url: origin + endpoint, method: body ? 'POST' : 'GET', session: mainWindow.webContents.session, origin, credentials: 'include', redirect: 'error' });
     request.setHeader('Accept', 'application/json');
     request.setHeader('Cache-Control', 'no-cache');
+    if (body) {
+      request.setHeader('Origin', origin);
+      request.setHeader('Content-Type', 'application/json');
+    }
+    for (const [key, value] of Object.entries(headers)) if (value) request.setHeader(key, value);
     const timer = setTimeout(() => request.abort(), 8_000);
     const stop = () => clearTimeout(timer);
     const networkError = () => { stop(); reject(new Error('Não foi possível consultar o Zantra. Confira a conexão.')); };
@@ -44,12 +50,21 @@ function requestJson(endpoint) {
       response.on('error', networkError);
       response.on('end', () => {
         stop();
+        if (response.statusCode === 204) return resolve(null);
         if ([401, 403].includes(response.statusCode)) return reject(new Error('Sessão sem acesso. Entre novamente no sistema.'));
-        if (response.statusCode !== 200) return reject(new Error('O registro não está disponível para impressão.'));
+        if (response.statusCode !== 200) {
+          if (endpoint.startsWith('/api/production') && response.statusCode < 500) {
+            try {
+              const detail = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+              if (typeof detail.error === 'string') return reject(new Error(detail.error.slice(0, 180)));
+            } catch { /* use generic error */ }
+          }
+          return reject(new Error('O registro não está disponível para impressão.'));
+        }
         try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { networkError(); }
       });
     });
-    request.end();
+    request.end(body ? JSON.stringify(body) : undefined);
   });
 }
 
@@ -90,6 +105,41 @@ function configurePrinting() {
     printRequests++;
     try { return await action(); } finally { printRequests--; }
   };
+  const worker = makeProductionWorker({
+    request: requestJson, printing, file: path.join(app.getPath('userData'), 'production-station.key'),
+    protect: (value) => {
+      if (!safeStorage.isEncryptionAvailable()) throw new Error('O Windows não disponibilizou o armazenamento protegido para esta estação.');
+      return safeStorage.encryptString(value).toString('base64');
+    },
+    unprotect: (value) => safeStorage.decryptString(Buffer.from(value, 'base64')),
+    busy: () => quitState !== 'idle' || saleInProgress || printRequests > 0, onWork: printAction,
+  });
+  const contents = mainWindow.webContents;
+  contents.session.webRequest.onBeforeSendHeaders({ urls: [`${origin}/api/sales`] }, (details, callback) => {
+    const headers = details.requestHeaders;
+    const target = new URL(details.url);
+    if (details.method === 'POST' && target.origin === origin && target.pathname === '/api/sales' && details.webContentsId === contents.id) {
+      for (const key of Object.keys(headers)) if (key.toLowerCase() === stationHeader.toLowerCase()) delete headers[key];
+      const secret = worker.header();
+      if (secret) headers[stationHeader] = secret;
+    }
+    callback({ requestHeaders: headers });
+  });
+  handle('rpcc:production-status', () => worker.status());
+  handle('rpcc:production-pair', (secret) => worker.pair(secret));
+  handle('rpcc:production-unpair', () => worker.unpair());
+  handle('rpcc:production-printers', async () => {
+    const me = await requestJson('/api/auth/me');
+    if (!me.permissions?.some((permission) => ['production:manage', 'production:test'].includes(permission))) throw new Error('Sem permissão para listar impressoras.');
+    return (await printing.list()).map(({ name, label, offline, network }) => ({ name, label, offline, network }));
+  });
+  handle('rpcc:production-test', (locationId, printerId) => printAction(async () => {
+    if (!uuid.test(locationId) || !uuid.test(printerId)) throw new Error('Impressora inválida.');
+    const printer = await requestJson(`/api/production/locations/${locationId}/printers/${printerId}/test`);
+    await printing.printProduction(printer.queue, { location: 'Teste da malha', printer: printer.name, paper: printer.paper, date: new Date() });
+  }));
+  const timer = setInterval(() => void worker.tick(), 3_000);
+  contents.once('destroyed', () => clearInterval(timer));
   handle('rpcc:test-printer', () => printAction(async () => { await requireManage(); await printing.print(); }));
   handle('rpcc:print-sale', async (id, reprint) => {
     if (typeof id !== 'string' || !uuid.test(id) || typeof reprint !== 'boolean') throw new Error('Venda inválida.');

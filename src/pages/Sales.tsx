@@ -15,8 +15,8 @@ import { downloadSaleReceipt, printSaleReceipt } from '../lib/saleReceipt';
 import { getPrintMode, PRINT_MODE_KEY } from '../lib/printMode';
 import { nativePrintAction, type DesktopPrinterSettings } from '../lib/desktop';
 
-type Product = { id: string; name: string; unit: string; sku?: string; barcode?: string; salePrice: number | null; availableQuantity: number };
-type CartItem = Product & { quantity: number; unitPrice: number };
+type Product = { id: string; name: string; unit: string; sku?: string; barcode?: string; salePrice: number | null; availableQuantity: number; productionTypeId?: string | null };
+type CartItem = Product & { quantity: number; unitPrice: number; productionNote?: string };
 
 const paymentMethods = [
   ['PIX', 'PIX'], ['DINHEIRO', 'Dinheiro'], ['CARTAO_DEBITO', 'Cartão de débito'],
@@ -272,9 +272,11 @@ export default function Sales() {
         locationId, paymentMethod, discount, customerName: null, notes: null,
         comandaId: selectedCommand?.comandaId || null, requestId: createUuid(), printReceipt: !direct,
         ...(direct ? { printMode: mode } : {}),
-        items: cart.map((item) => ({ productId: item.id, quantity: item.quantity, ...(canOverridePrice ? { unitPrice: item.unitPrice } : {}) })),
+        ...(window.rpccDesktop?.productionStatus ? { productionDesktop: true } : {}),
+        items: cart.map((item) => ({ productId: item.id, quantity: item.quantity, ...(item.productionNote ? { productionNote: item.productionNote } : {}), ...(canOverridePrice ? { unitPrice: item.unitPrice } : {}) })),
       });
       showToast('success', `Venda #${sale.number} concluída — ${money(sale.totalAmount)}`);
+      if (sale.productionWarning) showToast('warning', sale.productionWarning);
       setCart([]); setDiscount(0);
       setSelectedCommand(null); setPaymentMethod('PIX'); waitingForCard.current = false;
       if (direct) {
@@ -345,7 +347,12 @@ export default function Sales() {
   const reverseSale = async (sale: any) => {
     const reason = await prompt({ title: `Estornar venda #${sale.number}`, message: `Esta ação devolverá os itens ao estoque e cancelará o valor de ${money(sale.totalAmount)}.`, label: 'Justificativa do estorno', placeholder: 'Informe o motivo do estorno', confirmText: 'Estornar venda', type: 'danger' });
     if (!reason) return;
-    try { await api.reverseSale(sale.id, reason); showToast('success', `Venda #${sale.number} estornada`); loadSales(); if (locationId) setProducts(await api.getSaleProducts(locationId)); }
+    try {
+      const reversed = await api.reverseSale(sale.id, reason);
+      showToast('success', `Venda #${sale.number} estornada`);
+      if (reversed?.productionWarning) showToast('warning', reversed.productionWarning);
+      loadSales(); if (locationId) setProducts(await api.getSaleProducts(locationId));
+    }
     catch (err: any) { showToast('error', err.message); }
   };
 
@@ -413,7 +420,7 @@ export default function Sales() {
         <div className="flex shrink-0 items-center gap-2 border-b border-surface-200 px-3 py-2"><FatCowIcon name="cart" size={16}/><h2 className="text-sm font-semibold">Itens da venda ({cart.length})</h2></div>
         <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full min-w-[650px] text-left text-sm"><thead className="sticky top-0 z-10 bg-surface-100 text-xs uppercase text-surface-600"><tr><th className="px-3 py-2">Código</th><th className="px-3 py-2">Descrição</th><th className="px-3 py-2">Quantidade</th><th className="numeric px-3 py-2">Unitário</th><th className="numeric px-3 py-2">Total</th><th className="px-3 py-2"><span className="sr-only">Remover</span></th></tr></thead>
-            <tbody>{cart.map((item) => <tr key={item.id} className="border-b border-surface-100"><td className="px-3 py-2 text-xs text-surface-500">{item.sku || item.barcode || '—'}</td><td className="px-3 py-2"><p className="font-medium">{item.name}</p><p className="text-xs text-surface-500">Estoque: {Number(item.availableQuantity).toLocaleString('pt-BR')} {item.unit} · após venda: {Number(item.availableQuantity - item.quantity).toLocaleString('pt-BR')} {item.unit}</p></td><td className="px-3 py-2"><div className="flex items-center gap-1"><button type="button" aria-label={`Diminuir quantidade de ${item.name}`} className="rounded border p-1" onClick={() => setQuantity(item.id, item.quantity - quantityStep(item.unit))}><FatCowIcon name="delete" size={13}/></button><input aria-label={`Quantidade de ${item.name}`} className="w-16 py-1 text-center" type="number" min={quantityStep(item.unit)} max={item.availableQuantity} step={quantityStep(item.unit)} value={item.quantity} onChange={(e) => setQuantity(item.id, Number(e.target.value))}/><button type="button" aria-label={`Aumentar quantidade de ${item.name}`} className="rounded border p-1" onClick={() => setQuantity(item.id, item.quantity + quantityStep(item.unit))}><FatCowIcon name="add" size={13}/></button></div></td><td className="numeric px-3 py-2">{canOverridePrice ? <input aria-label={`Preço unitário de ${item.name}`} className="w-24 py-1 text-right" type="number" min="0" step="0.01" value={item.unitPrice} onChange={(e) => setCart((current) => current.map((row) => row.id === item.id ? {...row, unitPrice: Number(e.target.value)} : row))}/> : money(item.unitPrice)}</td><td className="numeric px-3 py-2 font-semibold">{money(item.quantity * item.unitPrice)}</td><td className="px-3 py-2"><button type="button" aria-label={`Remover ${item.name}`} onClick={() => setCart((current) => current.filter((row) => row.id !== item.id))} className="text-red-500"><FatCowIcon name="bin" size={16}/></button></td></tr>)}</tbody>
+            <tbody>{cart.map((item) => <tr key={item.id} className="border-b border-surface-100"><td className="px-3 py-2 text-xs text-surface-500">{item.sku || item.barcode || '—'}</td><td className="px-3 py-2"><p className="font-medium">{item.name}</p>{item.productionTypeId && window.rpccDesktop?.productionStatus && <input aria-label={`Observação de produção de ${item.name}`} value={item.productionNote || ''} maxLength={200} placeholder="Obs. para produção" className="mt-1 w-full py-1 text-xs" onChange={(e) => setCart((current) => current.map((row) => row.id === item.id ? { ...row, productionNote: e.target.value } : row))}/>}<p className="text-xs text-surface-500">Estoque: {Number(item.availableQuantity).toLocaleString('pt-BR')} {item.unit} · após venda: {Number(item.availableQuantity - item.quantity).toLocaleString('pt-BR')} {item.unit}</p></td><td className="px-3 py-2"><div className="flex items-center gap-1"><button type="button" aria-label={`Diminuir quantidade de ${item.name}`} className="rounded border p-1" onClick={() => setQuantity(item.id, item.quantity - quantityStep(item.unit))}><FatCowIcon name="delete" size={13}/></button><input aria-label={`Quantidade de ${item.name}`} className="w-16 py-1 text-center" type="number" min={quantityStep(item.unit)} max={item.availableQuantity} step={quantityStep(item.unit)} value={item.quantity} onChange={(e) => setQuantity(item.id, Number(e.target.value))}/><button type="button" aria-label={`Aumentar quantidade de ${item.name}`} className="rounded border p-1" onClick={() => setQuantity(item.id, item.quantity + quantityStep(item.unit))}><FatCowIcon name="add" size={13}/></button></div></td><td className="numeric px-3 py-2">{canOverridePrice ? <input aria-label={`Preço unitário de ${item.name}`} className="w-24 py-1 text-right" type="number" min="0" step="0.01" value={item.unitPrice} onChange={(e) => setCart((current) => current.map((row) => row.id === item.id ? {...row, unitPrice: Number(e.target.value)} : row))}/> : money(item.unitPrice)}</td><td className="numeric px-3 py-2 font-semibold">{money(item.quantity * item.unitPrice)}</td><td className="px-3 py-2"><button type="button" aria-label={`Remover ${item.name}`} onClick={() => setCart((current) => current.filter((row) => row.id !== item.id))} className="text-red-500"><FatCowIcon name="bin" size={16}/></button></td></tr>)}</tbody>
           </table>
           {!cart.length && <p className="p-8 text-center text-sm text-surface-400">Nenhum item na venda. Selecione um produto acima.</p>}
         </div>

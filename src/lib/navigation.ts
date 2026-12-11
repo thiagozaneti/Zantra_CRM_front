@@ -20,6 +20,7 @@ const pageIcons: Partial<Record<string, FatCowName>> = {
   '/closings': 'calendar', '/reports': 'chart_bar', '/audit': 'folder', '/contacts': 'group',
   [treasuryContactsPath]: 'group',
   '/users': 'user', '/printer': 'printer', '/security': 'shield',
+  '/production-printing': 'printer',
   '/treasury/cash': 'safe', '/treasury/statements': 'table_money', '/treasury/receipts': 'receipt',
   '/treasury/meals': 'basket', '/treasury/reports': 'report', '/treasury/daily': 'coins', '/treasury/lock': 'lock',
 };
@@ -72,6 +73,7 @@ export const navigation: NavigationGroup[] = [
     { path: '/locations', label: 'Locais', permission: 'locations:view', description: 'Consultar e administrar locais de trabalho' },
     { path: '/users', label: 'Usuários', permission: 'users:manage', description: 'Gerenciar acessos e permissões' },
     { path: '/printer', label: 'Impressora', permission: 'printer:view', description: 'Configurar impressoras e estações' },
+    { path: '/production-printing', label: 'Malha de impressoras', permission: 'production:view', description: 'Distribuir pedidos de produção por local e setor' },
     { path: '/security', label: 'Segurança', permission: 'security:view', description: 'Gerenciar senha e sessões' },
   ] },
 ];

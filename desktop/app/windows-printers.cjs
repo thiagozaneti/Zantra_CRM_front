@@ -3,9 +3,9 @@ const path = require('node:path');
 
 const command = `
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
-Get-WmiObject -Class Win32_Printer -Property Name,DriverName,PortName,Default,WorkOffline,PrinterStatus,DetectedErrorState -ErrorAction Stop |
+Get-WmiObject -Class Win32_Printer -Property Name,DriverName,PortName,Default,WorkOffline,PrinterStatus,DetectedErrorState,Network -ErrorAction Stop |
   ForEach-Object {
-    $fields = @($_.Name, $_.DriverName, $_.PortName, $_.Default, $_.WorkOffline, $_.PrinterStatus, $_.DetectedErrorState)
+    $fields = @($_.Name, $_.DriverName, $_.PortName, $_.Default, $_.WorkOffline, $_.PrinterStatus, $_.DetectedErrorState, $_.Network)
     $encodedFields = @($fields | ForEach-Object { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]$_)) })
     [string]::Join('|', $encodedFields)
   }
@@ -16,10 +16,10 @@ function parseMetadata(output) {
   return output.split(/\r?\n/).flatMap((line) => {
     if (!/^[a-z0-9+/=|]+$/i.test(line)) return [];
     const fields = line.split('|').map((value) => Buffer.from(value, 'base64').toString('utf8'));
-    if (fields.length !== 7 || !fields[0]) return [];
-    const [Name, DriverName, PortName, preferred, offline, status, error] = fields;
+    if (fields.length !== 8 || !fields[0]) return [];
+    const [Name, DriverName, PortName, preferred, offline, status, error, network] = fields;
     return [{ Name, DriverName, PortName, Default: preferred === 'True', WorkOffline: offline === 'True',
-      PrinterStatus: Number(status), DetectedErrorState: Number(error) }];
+      PrinterStatus: Number(status), DetectedErrorState: Number(error), Network: network === 'True' }];
   });
 }
 

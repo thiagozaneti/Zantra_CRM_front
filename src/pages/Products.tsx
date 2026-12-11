@@ -8,11 +8,13 @@ import { hasActionPermission } from '../components/Layout';
 import { quantityStep } from '../lib/quantity';
 import { Pagination } from '../components/DataControls';
 import SupplierField from '../components/SupplierField';
+import { productionApi, type Type } from '../lib/production';
 
 interface Product {
   id: string; name: string; category: string; unit: string; sku: string;
   barcode: string; brand: string; supplier: string; supplierId?: string | null; salePrice: number | null; supplyFlow: 'CAMARA_FRIA_OBRIGATORIA' | 'DIRETO_BAR_PERMITIDO'; minStock: number;
   active: boolean; notes: string; createdAt: string;
+  productionTypeId?: string | null;
 }
 
 export default function Products() {
@@ -33,10 +35,17 @@ export default function Products() {
   const [form, setForm] = useState({ name: '', category: '', unit: 'un', sku: '', barcode: '', brand: '', supplier: '', supplierId: '', salePrice: null as number | null, supplyFlow: 'CAMARA_FRIA_OBRIGATORIA', minStock: 0, notes: '' });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [productionTypes, setProductionTypes] = useState<Pick<Type, 'id' | 'name'>[] | null>(null);
+  const [productionTypeId, setProductionTypeId] = useState('');
 
   useEffect(() => { loadProducts(); }, [search, category, pagination.page]);
   useEffect(() => { loadCategories(); }, []);
   useEffect(() => { api.getUnits().then(setUnits).catch(() => undefined); }, []);
+  useEffect(() => {
+    if (!showModal || !canManage) return;
+    setProductionTypeId(editingProduct?.productionTypeId || '');
+    void productionApi.typeOptions().then(setProductionTypes).catch(() => setProductionTypes(null));
+  }, [showModal, canManage, editingProduct?.id]);
 
   const loadProducts = async () => {
     try {
@@ -64,11 +73,12 @@ export default function Products() {
     if (!form.name || !form.unit) { setError('Nome e unidade são obrigatórios'); return; }
     setSaving(true); setError('');
     try {
+      const data = productionTypes ? { ...form, productionTypeId: productionTypeId || null } : form;
       if (editingProduct) {
-        await api.updateProduct(editingProduct.id, form);
+        await api.updateProduct(editingProduct.id, data);
         showToast('success', 'Produto atualizado com sucesso!');
       } else {
-        await api.createProduct(form);
+        await api.createProduct(data);
         showToast('success', 'Produto criado com sucesso!');
       }
       setShowModal(false); loadProducts(); loadCategories();
@@ -262,6 +272,12 @@ export default function Products() {
                   <label htmlFor="product-category" className="block text-sm font-medium text-surface-700 mb-1.5">Categoria</label>
                   <input id="product-category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full" />
                 </div>
+                {productionTypes && <label className="grid gap-1 text-sm font-medium">Tipo de produção (opcional)
+                  <select value={productionTypeId} onChange={(e) => setProductionTypeId(e.target.value)}>
+                    <option value="">Sem pedido de produção</option>
+                    {!!productionTypeId && !productionTypes.some((type) => type.id === productionTypeId) && <option value={productionTypeId}>Tipo atual (inativo)</option>}
+                    {productionTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+                  </select></label>}
                 <div>
                   <label htmlFor="product-unit" className="block text-sm font-medium text-surface-700 mb-1.5">Unidade *</label>
                   <select id="product-unit" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value, minStock: 0 })} className="w-full">

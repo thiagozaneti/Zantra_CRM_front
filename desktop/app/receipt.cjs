@@ -28,6 +28,10 @@ function receiptHtml({ sale, reprint = false, paper, printer }) {
       ${line('Total', money(sale.totalAmount))}<p>Pagamento: ${escape(payment)}</p></section>
       <footer>Não é documento fiscal.</footer>`;
   }
+  return thermalHtml(width, content);
+}
+
+function thermalHtml(width, content) {
   return `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
     <title>Comprovante RPCC SYS</title><style>
@@ -39,4 +43,19 @@ function receiptHtml({ sale, reprint = false, paper, printer }) {
     </style><body><main><h1>Rio das Pedras Country Club</h1>${content}</main></body></html>`;
 }
 
-module.exports = { receiptHtml };
+function productionHtml(ticket, reprint) {
+  const width = ticket.paper === 58 ? 54 : 76;
+  const title = ticket.number ? `PEDIDO Nº ${String(ticket.number).padStart(4, '0')}` : 'TESTE DE PRODUÇÃO';
+  const date = new Date(ticket.date).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  const items = (ticket.items || []).map((item) => {
+    const quantity = Number(item.quantity).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+    return `<div class="item"><strong>${escape(quantity)} ${escape(item.unit)} — ${escape(item.name)}</strong>
+      ${item.note ? `<p>Obs.: ${escape(item.note)}</p>` : ''}</div>`;
+  }).join('');
+  return thermalHtml(width, `<h1>${escape(title)}</h1>${reprint ? '<h2>REIMPRESSÃO</h2>' : ''}
+    <p>${escape(ticket.location)} · ${escape(ticket.printer)}</p><p>${escape(date)}</p>
+    ${ticket.saleNumber ? `<p>Venda #${escape(ticket.saleNumber)} · ${escape(ticket.operator)}</p>` : ''}
+    <section>${items}</section><footer>Via de produção · Não é documento fiscal</footer>`);
+}
+
+module.exports = { receiptHtml, productionHtml };

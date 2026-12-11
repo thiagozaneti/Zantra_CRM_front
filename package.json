@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "test": "vitest run && node --test desktop/printing.test.cjs desktop/updater.test.cjs",
+    "test": "vitest run && node --test desktop/printing.test.cjs desktop/updater.test.cjs desktop/production.test.cjs",
     "preview": "vite preview"
   },
   "dependencies": {

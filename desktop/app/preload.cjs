@@ -7,4 +7,9 @@ contextBridge.exposeInMainWorld('rpccDesktop', {
   testPrinter: () => ipcRenderer.invoke('rpcc:test-printer'),
   printSale: (id, reprint) => ipcRenderer.invoke('rpcc:print-sale', id, reprint),
   setSaleInProgress: (busy) => ipcRenderer.invoke('rpcc:sale-state', busy),
+  productionStatus: () => ipcRenderer.invoke('rpcc:production-status'),
+  pairProduction: (code) => ipcRenderer.invoke('rpcc:production-pair', code),
+  unpairProduction: () => ipcRenderer.invoke('rpcc:production-unpair'),
+  productionPrinters: () => ipcRenderer.invoke('rpcc:production-printers'),
+  testProduction: (location, printer) => ipcRenderer.invoke('rpcc:production-test', location, printer),
 });
