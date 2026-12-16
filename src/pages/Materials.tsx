@@ -4,6 +4,7 @@ import { useConfirm } from '../components/ConfirmDialog';
 import { FilterBar, Pagination } from '../components/DataControls';
 import FatCowIcon from '../components/FatCowIcon';
 import Notice from '../components/Notice';
+import NfeReceipt from '../components/NfeReceipt';
 import PageHeader from '../components/PageHeader';
 import { useToast } from '../components/Toast';
 import { Material, MaterialMovement, MaterialOptions, MaterialPage, MaterialStock, MovementType, materialsApi } from '../lib/materialsApi';
@@ -45,6 +46,7 @@ export default function Materials({ section }: { section: Section }) {
   const [actionError, setActionError] = useState('');
   const [edit, setEdit] = useState<Material | null | undefined>(undefined);
   const [movementType, setMovementType] = useState<MovementType | null>(null);
+  const [showNfe, setShowNfe] = useState(false);
   const [busy, setBusy] = useState(false);
   const processing = useRef(false);
 
@@ -125,7 +127,7 @@ export default function Materials({ section }: { section: Section }) {
     await runAction(() => materialsApi.action(row.id, action, reason), 'Movimentação atualizada.');
   };
 
-  const closeForm = () => { setEdit(undefined); setMovementType(null); setActionError(''); };
+  const closeForm = () => { setEdit(undefined); setMovementType(null); setShowNfe(false); setActionError(''); };
   const openMovement = (type: MovementType) => { closeForm(); setMovementType(type); };
   const isBalance = section === 'stock' && tab === 'balance';
   const result = section === 'catalog' ? catalog : isBalance ? stock : movements;
@@ -138,6 +140,7 @@ export default function Materials({ section }: { section: Section }) {
     <PageHeader title={titles[section]} description={description} actions={<>
       {section === 'catalog' && canManage && <button className="btn-primary" disabled={!options || busy} onClick={() => { closeForm(); setEdit(null); }}><FatCowIcon name="add" size={16}/> Novo material</button>}
       {section === 'stock' && canAdjust && <>
+        <button className="btn-secondary" disabled={!options || busy} onClick={() => { closeForm(); setShowNfe(true); }}><FatCowIcon name="magnifier" size={16}/> Entrada por NF-e</button>
         <button className="btn-primary" disabled={!options || busy} onClick={() => openMovement('ENTRADA')}><FatCowIcon name="arrow_in" size={16}/> Registrar entrada</button>
         <button className="btn-secondary" disabled={!options || busy} onClick={() => openMovement('BAIXA')}>Registrar baixa</button>
       </>}
@@ -149,6 +152,15 @@ export default function Materials({ section }: { section: Section }) {
       save={(data) => void runAction(() => materialsApi.save(data, edit?.id), 'Material salvo.')}/>}
     {options && movementType && <MovementForm key={movementType} type={movementType} options={options} workLocationId={workLocationId} busy={busy} close={closeForm}
       save={(data) => void runAction(() => materialsApi.move(data), 'Movimentação registrada.')}/>}
+    {options && canAdjust && showNfe && <div className="space-y-3 border border-surface-200 bg-white p-4">
+      <h2 className="font-semibold">Entrada de materiais por NF-e</h2>
+      <NfeReceipt scope="materials" catalog={options.materials} locations={options.locations} workLocationId={workLocationId} onCancel={closeForm}
+        onSaved={(count) => {
+          closeForm();
+          setPage(1); setTab('history'); setReload((value) => value + 1);
+          showToast('success', `NF-e: ${count} item(ns) registrado(s).`);
+        }}/>
+    </div>}
     {section === 'stock' && <div className="flex flex-wrap gap-2" aria-label="Consulta de materiais">
       <button type="button" className={isBalance ? 'btn-primary' : 'btn-secondary'} aria-pressed={isBalance} onClick={() => { setPage(1); setTab('balance'); }}>Saldo por local</button>
       <button type="button" className={!isBalance ? 'btn-primary' : 'btn-secondary'} aria-pressed={!isBalance} onClick={() => { setPage(1); setTab('history'); }}>Histórico de movimentações</button>
@@ -193,7 +205,11 @@ export default function Materials({ section }: { section: Section }) {
           <td>{row.destination?.name || row.destinationText || '—'}{row.destinationText && <small className="block text-surface-600">Não cadastrado</small>}</td>
           <td className="tabular-nums">{formatQuantity(row.quantity)} {row.material.unit}</td>
           <td>{statusLabels[row.status]}{row.reviewedBy && <small className="block text-surface-600">{row.reviewedBy.name}{row.reviewedAt && ` · ${dateLabel(row.reviewedAt)}`}</small>}</td>
-          <td className="max-w-72 break-words">{row.note || '—'}{row.reviewNote && <small className="block text-surface-600">Revisão: {row.reviewNote}</small>}</td>
+          <td className="max-w-72 break-words">{row.note || '—'}{row.reviewNote && <small className="block text-surface-600">Revisão: {row.reviewNote}</small>}
+            {row.nfeItems?.map((line) => <details key={line.key + line.line} className="mt-1 text-xs">
+              <summary>Dados da NF-e</summary><span className="block">{line.supplier}</span><span className="break-all">{line.key}</span>
+            </details>)}
+          </td>
           <td><div className="flex flex-wrap gap-2">
             {canConfirm && row.status === 'PENDENTE_CONFIRMACAO' && <button className="btn-secondary" disabled={busy} onClick={() => void review(row, 'confirm')}>Confirmar recebimento</button>}
             {canReverse && row.status === 'PENDENTE_CONFIRMACAO' && <button className="btn-secondary" disabled={busy} onClick={() => void review(row, 'cancel')}>Cancelar</button>}

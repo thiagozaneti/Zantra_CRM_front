@@ -10,6 +10,7 @@ import { preferredWorkLocation } from '../lib/workLocation';
 import { quantityStep } from '../lib/quantity';
 import { Pagination } from '../components/DataControls';
 import SupplierField from '../components/SupplierField';
+import NfeReceipt from '../components/NfeReceipt';
 
 export default function Entries() {
   const canCreate = hasActionPermission('entries:create');
@@ -23,6 +24,7 @@ export default function Entries() {
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [showModal, setShowModal] = useState(false);
+  const [showNfe, setShowNfe] = useState(false);
   const [allocating, setAllocating] = useState<any | null>(null);
   const [allocation, setAllocation] = useState({ destinationId: '', quantity: 0, notes: '' });
   const [form, setForm] = useState({ locationId: '', productId: '', quantity: 0, unit: 'un', unitCost: null as number | null, supplier: '', supplierId: '', invoiceNumber: '', receivedById: '', notes: '' });
@@ -116,10 +118,21 @@ export default function Entries() {
           <h1 className="text-xl lg:text-2xl font-bold text-surface-900">Entradas</h1>
           <p className="text-surface-500 mt-1 text-sm">{pagination.total} entradas registradas</p>
         </div>
-        {canCreate && <button onClick={openNew} className="btn-primary flex items-center gap-2">
-          <FatCowIcon name="add" size={18} /> Nova Entrada
-        </button>}
+        {canCreate && <div className="flex flex-wrap gap-2">
+          <button onClick={() => setShowNfe(true)} className="btn-secondary"><FatCowIcon name="magnifier" size={16}/> Entrada por NF-e</button>
+          <button onClick={openNew} className="btn-primary flex items-center gap-2"><FatCowIcon name="add" size={18} /> Nova Entrada</button>
+        </div>}
       </div>
+
+      {canCreate && showNfe && <div className="space-y-3 border border-surface-200 bg-white p-4">
+        <h2 className="font-semibold">Nova entrada por NF-e</h2>
+        <NfeReceipt scope="entries" catalog={selectableProducts} locations={locations} workLocationId={user?.workLocation?.id || undefined} receivers={users}
+          onCancel={() => setShowNfe(false)} onSaved={(count) => {
+            setShowNfe(false);
+            showToast('success', `NF-e: ${count} item(ns) registrado(s).`);
+            void loadEntries(); void loadUnassigned();
+          }}/>
+      </div>}
 
       <section className={`rounded-sm border p-4 ${unassigned.length ? 'border-amber-200 bg-amber-50/60' : 'border-surface-200 bg-white'}`}>
         <div className="flex items-center gap-2"><FatCowIcon name="map" size={18} className={unassigned.length ? 'text-amber-600' : 'text-surface-400'}/><div><h2 className="font-semibold text-surface-900">Itens aguardando destino</h2><p className="text-xs text-surface-500">Entradas recebidas fisicamente, mas ainda não vinculadas a um local operacional.</p></div></div>
@@ -213,7 +226,11 @@ export default function Entries() {
                   <td className="px-4 py-3">{e.quantity} {e.unit}</td>
                   <td className="px-4 py-3 text-surface-600">{e.location.name}</td>
                   <td className="px-4 py-3 text-surface-600">{e.supplier || '-'}</td>
-                  <td className="px-4 py-3 font-mono text-xs">{e.invoiceNumber || '-'}</td>
+                  <td className="px-4 py-3 font-mono text-xs">{e.invoiceNumber || '-'}
+                    {e.nfeItems?.map((line: { key: string; line: number }) => <details key={line.key + line.line} className="mt-1">
+                      <summary>NF-e · item {line.line}</summary><span className="break-all">{line.key}</span>
+                    </details>)}
+                  </td>
                   <td className="px-4 py-3 text-surface-600">{e.receivedBy.name}</td>
                   <td className="px-4 py-3"><PdfButton label="Recebimento em PDF" report={() => entryPdf(e)} /></td>
                 </tr>

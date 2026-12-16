@@ -32,6 +32,7 @@ export interface MaterialMovement {
   reviewedAt: string | null;
   reviewedBy: { name: string } | null;
   reviewNote: string | null;
+  nfeItems?: { key: string; line: number; invoiceNumber: string; supplier: string }[];
 }
 export interface MaterialStock {
   material: Material;
