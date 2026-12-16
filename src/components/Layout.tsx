@@ -67,6 +67,7 @@ export default function Layout() {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  const atCheckout = ['/sales', '/sales/'].includes(location.pathname);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('zantra_sidebar_collapsed') === 'true');
   const [notifications, setNotifications] = useState<any>({ data: [], unread: 0 });
@@ -109,7 +110,7 @@ export default function Layout() {
   }, [sidebarOpen, searchOpen]);
 
   return (
-    <div className="h-screen overflow-hidden flex bg-surface-50">
+    <div className={`h-screen overflow-hidden flex bg-surface-50 ${atCheckout ? 'pos-shell' : ''}`}>
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
@@ -195,7 +196,7 @@ export default function Layout() {
       }} />}
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col h-screen min-h-0 min-w-0 overflow-hidden">
+      <div className="flex-1 flex flex-col h-full min-h-0 min-w-0 overflow-hidden">
         {/* Header */}
         <header className="sticky top-0 z-30 flex shrink-0 items-center gap-2 border-b border-surface-200 bg-white px-2 py-1.5 sm:px-4">
           <button
@@ -240,7 +241,7 @@ export default function Layout() {
         <UpdateAvailable />
 
         {/* Page content */}
-        <main className={location.pathname === '/sales' ? 'work-area flex-1 min-h-0 overflow-hidden bg-white p-2' : 'work-area flex-1 min-h-0 p-4 overflow-y-auto overflow-x-hidden overscroll-contain'}>
+        <main className={atCheckout ? 'work-area flex-1 min-h-0 overflow-hidden bg-white p-2' : 'work-area flex-1 min-h-0 p-4 overflow-y-auto overflow-x-hidden overscroll-contain'}>
           <Suspense fallback={<div role="status" className="p-8 text-center text-surface-700">Carregando tela...</div>}><Outlet /></Suspense>
         </main>
       </div>

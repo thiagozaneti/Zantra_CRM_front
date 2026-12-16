@@ -94,7 +94,7 @@ function AppRoutes() {
         <Route path="materials/catalog" element={<ProtectedRoute module="materials"><Materials key="catalog" section="catalog" /></ProtectedRoute>} />
         <Route path="materials/transfers" element={<ProtectedRoute module="materials"><Materials key="transfers" section="transfers" /></ProtectedRoute>} />
         <Route path="consumption" element={<ProtectedRoute module="consumption"><Consumption /></ProtectedRoute>} />
-        <Route path="sales" element={<ProtectedRoute module="sales"><Sales /></ProtectedRoute>} />
+        <Route path="sales/*" element={<ProtectedRoute module="sales"><Sales /></ProtectedRoute>} />
         <Route path="commands" element={<ProtectedRoute module="commands"><Commands /></ProtectedRoute>} />
         <Route path="card-refunds" element={<ProtectedRoute module="card-refunds"><Navigate to="/commands?tab=refund" replace /></ProtectedRoute>} />
         <Route path="reports" element={<ProtectedRoute module="reports"><Reports /></ProtectedRoute>} />

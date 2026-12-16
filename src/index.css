@@ -142,9 +142,79 @@ select {
   outline-offset: -2px;
 }
 
-/* Short checkout displays prioritize the cart and the fixed sale summary. */
+.pos-screen {
+  container: checkout / inline-size;
+  --pos-side: minmax(16rem, 27%);
+}
+.pos-shell { height: 100dvh; }
+
+.pos-workbench {
+  display: grid;
+  grid-template-areas: "card" "balance" "items";
+  grid-template-columns: minmax(0, 1fr);
+  border-bottom: 1px solid #cbd5e1;
+}
+.pos-card { grid-area: card; }
+.pos-balance { grid-area: balance; border-block: 1px solid #e2e8f0; }
+.pos-items { grid-area: items; }
+.pos-fields { grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 6.5rem); }
+.pos-description { grid-column: 1 / -1; }
+.pos-products { max-height: 6rem; }
+.pos-value { font-size: clamp(1.4rem, 3cqw, 2.15rem); line-height: 1.1; }
+.pos-table :is(th, td) { padding: .35rem .4rem; overflow-wrap: anywhere; }
+.pos-item-code { display: none; }
+.pos-item-qty { width: 4.9rem; }
+.pos-item-price, .pos-item-total { width: 18%; }
+.pos-item-remove { width: 2rem; }
+.pos-qty-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pos-qty-controls input { grid-area: 1 / 1 / 2 / -1; appearance: textfield; }
+.pos-qty-controls input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.pos-screen .pos-qty-controls button { min-height: 1.55rem; }
+.pos-footer { grid-template-areas: "finish" "status"; }
+.pos-footer > :first-child { grid-area: status; }
+.pos-finalize { grid-area: finish; }
+.pos-checkout-values { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.pos-footer .pos-shortcuts { display: none; }
+
+@container checkout (min-width: 420px) {
+  .pos-fields { grid-template-columns: minmax(6.5rem, 1fr) minmax(4rem, 6.5rem) minmax(0, 2.3fr); }
+  .pos-description { grid-column: auto; }
+  .pos-card :is(input, button) { max-width: 100%; }
+  .pos-cart { min-height: 6rem; }
+}
+
+@container checkout (min-width: 550px) {
+  .pos-item-code { display: table-cell; width: 14%; }
+  .pos-inline-code { display: none; }
+  .pos-item-qty { width: 7.25rem; }
+  .pos-qty-controls { grid-template-columns: 1.55rem minmax(0, 1fr) 1.55rem; align-items: center; }
+  .pos-qty-controls input { grid-area: auto; }
+  .pos-footer { grid-template-areas: "status finish"; grid-template-columns: minmax(0, 1fr) minmax(16rem, 40%); }
+  .pos-footer .pos-shortcuts { display: block; }
+}
+
+@container checkout (min-width: 790px) {
+  .pos-workbench {
+    min-height: 100%;
+    grid-template-areas: "card balance" "items .";
+    grid-template-columns: minmax(0, 1fr) var(--pos-side);
+    grid-template-rows: auto 1fr;
+  }
+  .pos-balance { align-content: center; justify-content: flex-end; text-align: right; border-block: none; }
+  .pos-balance strong { flex-basis: 100%; }
+  .pos-items { border-top: 1px solid #e2e8f0; }
+  .pos-balance { border-left: 1px solid #e2e8f0; }
+  .pos-card, .pos-balance { background: #f8fafc; }
+  .pos-footer { grid-template-columns: minmax(0, 1fr) var(--pos-side); }
+}
+
+/* On short screens the work area scrolls, not the total or checkout button. */
 @media (max-height: 720px) {
   .pos-screen .pos-products { max-height: 3.25rem; }
+}
+@media (max-height: 500px) {
+  .pos-footer .pos-value { font-size: 1.25rem; }
+  .pos-footer > :first-child { max-height: 2.25rem; overflow-y: auto; }
 }
 
 .large-text .pos-screen .pos-products { max-height: 3.25rem; }
