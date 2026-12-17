@@ -6,7 +6,7 @@ export const refundMethods: Record<string, string> = {
 
 export type CardRefund = {
   id: string; requestId: string; cardCode: string; operator: string; createdAt: string;
-  amount: string; previousBalance: string; balance: string; paymentMethod: string; reason: string;
+  amount: string; previousBalance: string; balance: string; paymentMethod: string; paymentLabel?: string; reason: string;
 };
 
 export const refundMoney = pdfMoney;
@@ -15,7 +15,7 @@ export function cardRefundReport(refund: CardRefund): ClubReport {
   return {
     title: 'Comprovante de devolução de saldo', module: 'Comandas', fileName: `devolucao-saldo-${refund.id}`,
     details: [`Registro: ${refund.id}`, `Data e hora: ${pdfDateTime(refund.createdAt)} | Cartão: ${refund.cardCode}`,
-      `Operador: ${refund.operator} | Forma de devolução: ${refundMethods[refund.paymentMethod] || refund.paymentMethod}`,
+      `Operador: ${refund.operator} | Forma de devolução: ${refund.paymentLabel || refundMethods[refund.paymentMethod] || refund.paymentMethod}`,
       'Comprovante de operação. Não é documento fiscal.'],
     sections: [
       { headers: ['Saldo anterior', 'Valor devolvido', 'Saldo após'], rows: [[refundMoney(refund.previousBalance), refundMoney(refund.amount), refundMoney(refund.balance)]], numeric: [0, 1, 2] },

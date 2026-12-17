@@ -28,6 +28,7 @@ const modulePermissions: Record<string, string> = {
   commands: 'commands:view',
   'card-refunds': 'card-refunds:view',
   printer: 'printer:view',
+  'payment-types': 'payment-types:view',
   production: 'production:view',
   kiosks: 'kiosks:view',
 };

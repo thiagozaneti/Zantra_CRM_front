@@ -141,6 +141,11 @@ function configurePrinting() {
   const timer = setInterval(() => void worker.tick(), 3_000);
   contents.once('destroyed', () => clearInterval(timer));
   handle('rpcc:test-printer', () => printAction(async () => { await requireManage(); await printing.print(); }));
+  handle('rpcc:print-recharge', (id, reprint) => printAction(async () => {
+    if (typeof id !== 'string' || !uuid.test(id) || typeof reprint !== 'boolean') throw new Error('Recarga inválida.');
+    const receipt = await requestJson(`/api/commands/recharges/${id}/receipt`);
+    await printing.printRecharge(receipt, reprint);
+  }));
   handle('rpcc:print-sale', async (id, reprint) => {
     if (typeof id !== 'string' || !uuid.test(id) || typeof reprint !== 'boolean') throw new Error('Venda inválida.');
     await printAction(async () => {

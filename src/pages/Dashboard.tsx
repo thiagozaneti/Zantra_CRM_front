@@ -105,7 +105,7 @@ export default function Dashboard({ embedded = false }: { embedded?: boolean }) 
         <BarChart data={(data.commands?.rechargesByDay || []).map((day: any) => ({ label: day.label, value: day.total, color: 'bg-brand-500' }))}/>
       </Panel>
       <ActivityPanel title="Últimas recargas" icon={'creditcards'} empty="Nenhuma recarga registrada">
-        {(data.commands?.recentRecharges || []).map((recharge: any) => <ActivityRow key={recharge.id} title={`Comanda ${recharge.command.cardCode}`} subtitle={`${recharge.user.name} · ${rechargePaymentLabels[recharge.paymentMethod] || 'Pagamento não informado'}`} value={money(recharge.movedValue)} date={dateTime(recharge.createdAt)}/>) }
+        {(data.commands?.recentRecharges || []).map((recharge: any) => <ActivityRow key={recharge.id} title={`Comanda ${recharge.command.cardCode}`} subtitle={`${recharge.user.name} · ${recharge.paymentLabel || rechargePaymentLabels[recharge.paymentMethod] || recharge.paymentMethod || 'Pagamento não informado'}`} value={money(recharge.movedValue)} date={dateTime(recharge.createdAt)}/>) }
       </ActivityPanel>
     </section>
 

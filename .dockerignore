@@ -1,4 +1,8 @@
 node_modules
 dist
 .git
-desktop
+desktop/*
+!desktop/app
+desktop/app/*
+!desktop/app/slips.mjs
+!desktop/app/slips.d.mts

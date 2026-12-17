@@ -1,6 +1,5 @@
 const { createHash } = require('node:crypto');
 const { readFile, writeFile, rename } = require('node:fs/promises');
-const { receiptHtml, productionHtml } = require('./receipt.cjs');
 
 const virtualPrinter = /pdf|xps|onenote|\bfax\b|document writer|print to file|image writer/i;
 const virtualPort = /^(?:file|portprompt):$/i;
@@ -107,14 +106,24 @@ function makePrinting({ getPrinters, getMetadata = async () => [], settingsFile,
       if (win && !win.isDestroyed()) win.destroy();
     }
   };
-  const print = (sale, reprint) => serialized(async () => {
+  const localPrint = (render) => serialized(async () => {
     const saved = await read();
     const printer = resolvePrinter(saved, await list());
     if (!printer || printer.offline) {
       if (saved.printerId) throw new Error('A impressora deste caixa está indisponível. Nenhum outro destino foi usado.');
       throw new Error('Nenhuma impressora física pôde ser escolhida. Confira o driver ou selecione a impressora em Administração.');
     }
-    return spool(printer, saved.paper, receiptHtml({ sale, reprint, paper: saved.paper, printer: printer.label }));
+    const documents = await render(saved.paper, printer.label);
+    for (const html of documents) await spool(printer, saved.paper, html);
+  });
+  const print = (sale, reprint) => localPrint(async (paper, printer) => {
+    const { saleSlips, slipHtml } = await import('./slips.mjs');
+    if (!sale) return [slipHtml([[{ text: 'RIO DAS PEDRAS COUNTRY CLUB', style: 'title' }, { text: 'Teste de impressão', style: 'center' }, { text: printer }, { text: `Bobina: ${paper} mm` }, { text: 'zantra', style: 'center' }]], paper)];
+    return saleSlips(sale, reprint).map((slip) => slipHtml([slip], paper));
+  });
+  const printRecharge = (receipt, reprint) => localPrint(async (paper) => {
+    const { rechargeSlip, slipHtml } = await import('./slips.mjs');
+    return [slipHtml([rechargeSlip(receipt, reprint)], paper)];
   });
   const printProduction = (queue, ticket, reprint) => serialized(async () => {
     const printer = (await list()).find((item) => item.name === queue && !item.offline);
@@ -123,9 +132,10 @@ function makePrinting({ getPrinters, getMetadata = async () => [], settingsFile,
       error.beforeSpool = true;
       throw error;
     }
-    return spool(printer, ticket.paper, productionHtml(ticket, reprint));
+    const { productionSlip, slipHtml } = await import('./slips.mjs');
+    return spool(printer, ticket.paper, slipHtml([productionSlip(ticket, reprint)], ticket.paper));
   });
-  return { list, getSettings, select, print, printProduction };
+  return { list, getSettings, select, print, printRecharge, printProduction };
 }
 
 module.exports = { makePrinting, physicalPrinters, automaticPrinter };

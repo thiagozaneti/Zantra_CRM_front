@@ -10,6 +10,7 @@ import { type ClubReport, pdfMoney, pdfQuantity } from '../lib/clubReportPdf';
 import { centsCurrency, toCents } from './treasury/pdfMoney';
 import { useAuth } from '../context/AuthContext';
 import { preferredWorkLocation } from '../lib/workLocation';
+import { usePaymentOptions, type PaymentUse } from '../lib/paymentTypes';
 
 const reportTypes = [
   { id: 'entries', label: 'Entradas' },
@@ -34,7 +35,7 @@ const numericColumnsByReport: Record<string, number[]> = {
 const productLabelReports = ['entries', 'transfers', 'product-history', 'stock', 'adjustments', 'consumption', 'sales'];
 const locationReports = ['entries', 'stock', 'adjustments', 'consumption', 'sales', 'inventories'];
 const operatorReports = ['employee-movements', 'adjustments', 'sales', 'command-recharges', 'card-refunds'];
-const paymentReports = ['command-recharges', 'card-refunds'];
+const paymentReports: Record<string, PaymentUse> = { sales: 'sale', 'command-recharges': 'recharge', 'card-refunds': 'refund' };
 const salePayments: Record<string, string> = { ...rechargePaymentMethods, COMANDA: 'Comanda RFID', OUTRO: 'Outro' };
 const transferStatuses: Record<string, string> = { PENDENTE_APROVACAO: 'Aguardando aprovação', PENDENTE_CONFIRMACAO: 'Aguardando confirmação',
   CONCLUIDA: 'Concluída', ESTORNADA: 'Estornada', REJEITADA: 'Rejeitada' };
@@ -62,7 +63,8 @@ export default function Reports() {
   const allowsProduct = productLabelReports.includes(selectedReport);
   const allowsLocation = locationReports.includes(selectedReport);
   const allowsOperator = operatorReports.includes(selectedReport);
-  const allowsPayment = paymentReports.includes(selectedReport);
+  const allowsPayment = !!paymentReports[selectedReport];
+  const paymentOptions = usePaymentOptions(paymentReports[selectedReport] || 'sale', true, allowsPayment);
 
   useEffect(() => { loadRefs(); }, []);
 
@@ -99,7 +101,7 @@ export default function Reports() {
         params.has('productId') && `Produto: ${products.find((item) => item.id === productId)?.name || 'selecionado'}`,
         params.has('locationId') && `Local: ${locations.find((item) => item.id === locationId)?.name || 'selecionado'}`,
         userId && params.has('userId') && `Responsável: ${users.find((item) => item.id === userId)?.name || 'selecionado'}`,
-        params.has('paymentMethod') && `Pagamento: ${rechargePaymentMethods[paymentMethod] || paymentMethod}`,
+        params.has('paymentMethod') && `Pagamento: ${paymentOptions.options.find(({ code }) => code === paymentMethod)?.name || paymentMethod}`,
       ].filter((filter): filter is string => typeof filter === 'string' && filter.length > 0));
       setHasLoaded(true);
     } catch (err: any) { console.error(err); setData([]); setReportError('Não foi possível carregar o relatório. Confira os filtros e tente novamente.'); }
@@ -152,11 +154,11 @@ export default function Reports() {
           return [new Date(item.createdAt).toLocaleDateString('pt-BR'), item.location?.name || '', labels[item.type] || item.type, productLabel(item.product, ''), item.quantity, item.product?.unit || '', item.registeredBy?.name || '', item.reason || '', item.reversedAt ? 'Estornado' : 'Efetivado'];
         }
         case 'sales':
-          return [`#${item.number}`, new Date(item.createdAt).toLocaleString('pt-BR'), item.location?.name || '', item.registeredBy?.name || '', item.paymentMethod, Number(item.subtotal).toFixed(2), Number(item.discount).toFixed(2), Number(item.totalAmount).toFixed(2), item.status === 'CONCLUIDA' ? 'Concluída' : 'Estornada'];
+          return [`#${item.number}`, new Date(item.createdAt).toLocaleString('pt-BR'), item.location?.name || '', item.registeredBy?.name || '', item.paymentLabel || salePayments[item.paymentMethod] || item.paymentMethod, Number(item.subtotal).toFixed(2), Number(item.discount).toFixed(2), Number(item.totalAmount).toFixed(2), item.status === 'CONCLUIDA' ? 'Concluída' : 'Estornada'];
         case 'command-recharges':
-          return [new Date(item.createdAt).toLocaleString('pt-BR'), item.command?.cardCode || '', item.user?.name || '', rechargePaymentMethods[item.paymentMethod] || item.paymentMethod || 'Não informado', Number(item.movedValue).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), Number(item.previousValue).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), Number(item.newValue).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), item.reason || ''];
+          return [new Date(item.createdAt).toLocaleString('pt-BR'), item.command?.cardCode || '', item.user?.name || '', item.paymentLabel || rechargePaymentMethods[item.paymentMethod] || item.paymentMethod || 'Não informado', Number(item.movedValue).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), Number(item.previousValue).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), Number(item.newValue).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), item.reason || ''];
         case 'card-refunds':
-          return [new Date(item.createdAt).toLocaleString('pt-BR'), item.command?.cardCode || '', item.user?.name || '', rechargePaymentMethods[item.paymentMethod] || item.paymentMethod || 'Não informado', Math.abs(Number(item.movedValue)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), Number(item.previousValue).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), Number(item.newValue).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), item.reason || ''];
+          return [new Date(item.createdAt).toLocaleString('pt-BR'), item.command?.cardCode || '', item.user?.name || '', item.paymentLabel || rechargePaymentMethods[item.paymentMethod] || item.paymentMethod || 'Não informado', Math.abs(Number(item.movedValue)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), Number(item.previousValue).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), Number(item.newValue).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), item.reason || ''];
         case 'stock':
           return [
             productLabel(item.product, ''),
@@ -274,7 +276,7 @@ export default function Reports() {
         {reportTypes.map((r) => (
           <button
             key={r.id}
-            onClick={() => { setSelectedReport(r.id); setData([]); setReportError(''); setHasLoaded(false); }}
+            onClick={() => { setSelectedReport(r.id); setPaymentMethod(''); setData([]); setReportError(''); setHasLoaded(false); }}
             disabled={loading}
             aria-pressed={selectedReport === r.id}
             className={`px-4 py-2 rounded-sm text-sm font-medium transition-colors ${
@@ -332,8 +334,9 @@ export default function Reports() {
                 <label htmlFor="report-payment" className="block text-xs font-medium text-surface-500 mb-1.5">Forma de pagamento</label>
                 <select id="report-payment" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full">
                   <option value="">Todas</option>
-                  {Object.entries(rechargePaymentMethods).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  {paymentOptions.options.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
                 </select>
+                {paymentOptions.error && <p className="mt-1 text-xs text-red-700">{paymentOptions.error}</p>}
               </div>
             )}
           </div>

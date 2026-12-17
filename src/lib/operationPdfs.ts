@@ -110,7 +110,7 @@ export function reservationPdf(row: ClubReservation): ClubReport {
 type CommandStatement = {
   cardMasked: string; status: string; opening: string | null; closing: string | null;
   data: { type: string; createdAt: string; previousValue: string; movedValue: string; newValue: string; reason: string;
-    paymentMethod?: string | null; user: Named; sale?: { number: number } | null }[];
+    paymentMethod?: string | null; paymentLabel?: string | null; user: Named; sale?: { number: number } | null }[];
 };
 export const commandStatuses: Record<string, string> = { ATIVA: 'Ativa', BLOQUEADA: 'Bloqueada', ENCERRADA: 'Encerrada' };
 export const commandMovements: Record<string, string> = { RECARGA: 'Recarga', AJUSTE: 'Ajuste', ZERAGEM: 'Zeragem', CONSUMO: 'Consumo', ESTORNO: 'Estorno de venda', DEVOLUCAO: 'Devolução de saldo' };
@@ -126,7 +126,7 @@ export function commandStatementPdf(row: CommandStatement, from: string, to: str
     title: 'Extrato individual de comanda', module: 'Comandas', fileName: 'extrato-comanda', landscape: true, details,
     sections: [{ headers: ['Data e hora', 'Movimento', 'Pagamento', 'Anterior', 'Movimento (R$)', 'Saldo', 'Operador', 'Motivo / Venda'], numeric: [3, 4, 5],
       rows: row.data.map((item) => [pdfDateTime(item.createdAt), commandMovements[item.type] || item.type,
-        item.paymentMethod ? commandPayments[item.paymentMethod] || item.paymentMethod : '-', pdfMoney(item.previousValue), pdfMoney(item.movedValue),
+        item.paymentLabel || (item.paymentMethod ? commandPayments[item.paymentMethod] || item.paymentMethod : '-'), pdfMoney(item.previousValue), pdfMoney(item.movedValue),
         pdfMoney(item.newValue), item.user.name, [item.reason, item.sale && `Venda nº ${item.sale.number}`].filter(Boolean).join(' | ')]) }],
   };
 }

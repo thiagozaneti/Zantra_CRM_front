@@ -6,7 +6,10 @@ import { api } from '../lib/api';
 import { printSaleReceipt, receiptRows } from '../lib/saleReceipt';
 import { savePrintMode } from '../lib/printMode';
 
-vi.mock('../lib/api', () => ({ api: { identifyRFIDCard: vi.fn(), getSaleProducts: vi.fn(), getSales: vi.fn(), getWorkstationStatus: vi.fn(), createSale: vi.fn(), getPrintJob: vi.fn(), printSale: vi.fn(), reverseSale: vi.fn() } }));
+vi.mock('../lib/api', () => ({
+  request: async () => ['PIX', 'DINHEIRO', 'CARTAO_DEBITO', 'CARTAO_CREDITO', 'COMANDA', 'OUTRO'].map((code) => ({ code, name: code })),
+  api: { identifyRFIDCard: vi.fn(), getSaleProducts: vi.fn(), getSales: vi.fn(), getWorkstationStatus: vi.fn(), createSale: vi.fn(), getPrintJob: vi.fn(), printSale: vi.fn(), reverseSale: vi.fn() },
+}));
 const showToast = vi.hoisted(() => vi.fn());
 vi.mock('../components/Toast', () => ({ useToast: () => ({ showToast }) }));
 vi.mock('../lib/saleReceipt', async (original) => ({ ...await original<typeof import('../lib/saleReceipt')>(), printSaleReceipt: vi.fn() }));

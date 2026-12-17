@@ -5,7 +5,10 @@ import { api } from '../lib/api';
 import { MemoryRouter } from 'react-router-dom';
 
 const confirmation = vi.fn();
-vi.mock('../lib/api', () => ({ api: { identifyRefundCard: vi.fn(), getCardRefunds: vi.fn(), createCardRefund: vi.fn() } }));
+vi.mock('../lib/api', () => ({
+  request: async () => [{ code: 'DINHEIRO', name: 'Dinheiro' }, { code: 'PIX', name: 'PIX' }],
+  api: { identifyRefundCard: vi.fn(), getCardRefunds: vi.fn(), createCardRefund: vi.fn() },
+}));
 vi.mock('../components/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock('../components/ConfirmDialog', () => ({ useConfirm: () => ({ confirm: confirmation }) }));
 vi.mock('../components/Layout', () => ({ hasActionPermission: () => true }));

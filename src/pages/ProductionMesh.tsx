@@ -8,6 +8,8 @@ import Notice from '../components/Notice';
 import PageHeader from '../components/PageHeader';
 import { useToast } from '../components/Toast';
 import { nativePrintAction } from '../lib/desktop';
+import { productionSlip } from '../../desktop/app/slips.mjs';
+import { downloadSlips } from '../lib/thermalReceipt';
 import { productionApi as api, statuses, type Draft, type Job, type Local, type Mesh, type Position, type Printer, type Product, type Type } from '../lib/production';
 
 const tabs = ['Malha', 'Locais', 'Impressoras', 'Tipos de pedido', 'Produtos', 'Histórico'];
@@ -327,6 +329,9 @@ function History({ mesh, canReprint, busy, run }: { mesh: Mesh; canReprint: bool
     {result?.data.map((row) => <article key={row.id} className="space-y-1 border p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong>Pedido {String(row.order.number).padStart(4, '0')} · Venda #{row.ticket.saleNumber} · {row.ticket.printer || 'Sem impressora'}{row.reprint && ' · Reimpressão'}</strong>
+        <button className="btn-secondary" onClick={() => void run(() =>
+          downloadSlips([productionSlip(row.ticket, row.reprint)], `pedido-${row.order.number}-${row.id}`, row.ticket.paper || 80)
+        )}>Baixar via em PDF</button>
         {canReprint && row.order.sale.status === 'CONCLUIDA' && ['ENVIADA', 'FALHOU', 'INDETERMINADA'].includes(row.status) &&
           <button disabled={busy} className="btn-secondary" onClick={() => reprint(row)}>Reimprimir</button>}
       </div>

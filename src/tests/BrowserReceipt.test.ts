@@ -21,7 +21,10 @@ it('imprime o comprovante térmico isoladamente, trata nomes como texto e remove
     expect(receipt.head.textContent).toContain('@page { margin: 0; }');
     expect(receipt.body.textContent).toContain('REIMPRESSÃO');
     expect(receipt.body.textContent).toContain('VENDA ESTORNADA');
-    expect(receipt.body.textContent).toContain('123 - <img src=x onerror=alert(1)>');
+    expect(receipt.querySelectorAll('main')).toHaveLength(2);
+    expect(receipt.querySelector('main')?.textContent).toContain('1ª VIA');
+    expect(receipt.querySelector('main + main')?.textContent).toContain('2ª VIA');
+    expect(receipt.body.textContent).toContain('<img src=x onerror=alert(1)>');
     expect(receipt.body.textContent).toContain('9,00');
     expect(receipt.querySelector('img')).toBeNull();
     frame.contentWindow?.dispatchEvent(new Event('afterprint'));

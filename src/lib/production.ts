@@ -12,7 +12,7 @@ export type Product = { id: string; name: string; sku: string | null; production
 export type Job = {
   id: string; status: string; attempts: number; error?: string; reprint: boolean; createdAt: string;
   station?: { label: string }; order: { saleId: string; number: number; revision: number; sale: { status: string } };
-  ticket: { saleNumber: number; operator: string; printer?: string; items: { name: string; quantity: number; unit: string; note?: string }[] };
+  ticket: { saleNumber: number; operator: string; date: string; location: string; number?: number; card?: string; printer?: string; paper?: number; items: { name: string; quantity: number; unit: string; note?: string }[] };
 };
 type Page<T> = { data: T[]; pagination: { total: number; pages: number; page: number } };
 export const statuses: Record<string, string> = {

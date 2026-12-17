@@ -8,14 +8,22 @@ import { emptyResults, Pagination, ResultsSummary } from './DataControls';
 import { useRFIDReader } from '../hooks/useRFIDReader';
 import PdfButton from './PdfButton';
 import { commandMovements as movementLabels, commandPayments as paymentMethodLabels, commandStatementPdf, commandStatuses as statusLabels } from '../lib/operationPdfs';
+import { usePaymentOptions } from '../lib/paymentTypes';
+import { rechargeSlip, type RechargeReceipt } from '../../desktop/app/slips.mjs';
+import { downloadSlips, printSlips } from '../lib/thermalReceipt';
+import { getPrintMode } from '../lib/printMode';
+import { nativePrintAction } from '../lib/desktop';
 
-const paymentMethods = Object.entries(paymentMethodLabels);
 const money = (value: number | string) => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export default function CommandManagement() {
   const { showToast } = useToast();
   const canCreate = hasActionPermission('commands:create');
   const canUpdate = hasActionPermission('commands:update');
+  const payments = usePaymentOptions('recharge', false, canCreate || canUpdate);
+  const paymentMethods = payments.options.map(({ code, name }) => [code, name]);
+  const defaultPayment = paymentMethods[0]?.[0] || '';
+  const [receipt, setReceipt] = useState<RechargeReceipt>();
   const [commands, setCommands] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -40,6 +48,25 @@ export default function CommandManagement() {
   const [busy, setBusy] = useState(false);
   const operation = useRef(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const initialMethod = payments.options.some(({ code }) => code === initialPaymentMethod) ? initialPaymentMethod : defaultPayment;
+  const rechargeMethod = payments.options.some(({ code }) => code === paymentMethod) ? paymentMethod : defaultPayment;
+  const print = async (value: RechargeReceipt, reprint = true) => {
+    try {
+      if (getPrintMode() === 'native' && window.rpccDesktop?.printRecharge) {
+        await nativePrintAction((bridge) => bridge.printRecharge!(value.id, reprint));
+      } else {
+        printSlips([rechargeSlip(value, reprint)], 'Comprovante de recarga');
+      }
+    } catch {
+      showToast('warning', 'A recarga foi registrada. Não foi possível enviar o comprovante para impressão; use a opção de PDF ou tente novamente.');
+    }
+  };
+  const showReceipt = (value?: RechargeReceipt) => {
+    if (!value) return;
+    setReceipt(value);
+    const mode = getPrintMode();
+    if (mode === 'browser' || (mode === 'native' && window.rpccDesktop?.printRecharge)) void print(value, false);
+  };
   useRFIDReader({
     enabled: !busy && !editing,
     preventDefaultWhenActive: true,
@@ -71,7 +98,12 @@ export default function CommandManagement() {
     if (operation.current) return;
     if (!/^[0-9]{4,64}$/.test(cardCode)) return showToast('warning', 'Informe um código numérico entre 4 e 64 caracteres');
     operation.current = true; setBusy(true);
-    try { await api.createCommand(cardCode, initialValue, initialValue > 0 ? initialPaymentMethod : undefined); setCardCode(''); setInitialValue(0); setInitialPaymentMethod('PIX'); await load(); showToast('success', 'Comanda cadastrada'); }
+    try {
+      if (initialValue > 0 && !initialMethod) { showToast('warning', 'Selecione uma forma disponível para recarga.'); return; }
+      const result = await api.createCommand(cardCode, initialValue, initialValue > 0 ? initialMethod : undefined);
+      showReceipt(result?.rechargeReceipt);
+      setCardCode(''); setInitialValue(0); setInitialPaymentMethod(''); await load(); showToast('success', 'Comanda cadastrada');
+    }
     catch (error: any) { showToast('error', error.message); }
     finally { operation.current = false; setBusy(false); }
   };
@@ -79,19 +111,34 @@ export default function CommandManagement() {
     if (operation.current) return;
     if (!editing || amount < 0 || (editing.operation === 'ADD' && amount <= 0) || reason.trim().length < 3) return showToast('warning', 'Informe valor e motivo válidos');
     operation.current = true; setBusy(true);
-    try { await api.updateCommandValue(editing.id, editing.operation, amount, reason, editing.operation === 'ADD' ? paymentMethod : undefined); const wasRecharge = editing.operation === 'ADD'; setEditing(null); setAmount(0); setReason(''); setPaymentMethod('PIX'); await load(); showToast('success', wasRecharge ? 'Recarga realizada' : 'Saldo ajustado'); }
+    try {
+      const wasRecharge = editing.operation === 'ADD';
+      if (wasRecharge && !rechargeMethod) { showToast('warning', 'Selecione uma forma disponível para recarga.'); return; }
+      const result = await api.updateCommandValue(editing.id, editing.operation, amount, reason, wasRecharge ? rechargeMethod : undefined);
+      showReceipt(result?.rechargeReceipt);
+      setEditing(null); setAmount(0); setReason(''); setPaymentMethod(''); await load(); showToast('success', wasRecharge ? 'Recarga realizada' : 'Saldo ajustado');
+    }
     catch (error: any) { showToast('error', error.message); }
     finally { operation.current = false; setBusy(false); }
   };
   const updateStatus = async (id: string, status: string) => { try { await api.updateCommandStatus(id, status); await load(); } catch (error: any) { showToast('error', error.message); } };
 
   return <div className="space-y-5">
+    {payments.error && <Notice tone="error">{payments.error}</Notice>}
+    {receipt && <section className="card flex flex-wrap items-center justify-between gap-3 p-4">
+      <div><h2 className="font-semibold">Comprovante de recarga</h2><p className="text-sm">Cartão {receipt.cardCode} · Crédito {money(receipt.amount)} · Saldo {money(receipt.balance)}</p></div>
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-secondary" onClick={() => void print(receipt)}>Imprimir</button>
+        <button className="btn-secondary" onClick={() => void downloadSlips([rechargeSlip(receipt)], `recarga-${receipt.id}`).catch(() => showToast('error', 'Não foi possível gerar o comprovante.'))}>Baixar PDF</button>
+        <button className="btn-secondary" onClick={() => setReceipt(undefined)}>Fechar</button>
+      </div>
+    </section>}
     {canCreate && <section className="card p-5">
       <div className="mb-4 flex items-center gap-2"><FatCowIcon name="creditcards" size={20} className="text-brand-600"/><h2 className="font-semibold">Cadastrar nova comanda</h2></div>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_180px_220px_auto]"><div><label htmlFor="command-field-1" className="mb-1 block text-xs">Código RFID</label><input id="command-field-1" className="w-full" value={cardCode} onChange={(event) => setCardCode(event.target.value)} placeholder="Aproxime ou digite o código"/></div><div><label htmlFor="command-field-2" className="mb-1 block text-xs">Carga inicial</label><input id="command-field-2" className="w-full" type="number" min="0" step="0.01" value={initialValue || ''} onChange={(event) => setInitialValue(Number(event.target.value))}/></div><div><label htmlFor="command-field-3" className="mb-1 block text-xs">Forma de pagamento</label><select id="command-field-3" className="w-full" value={initialPaymentMethod} onChange={(event) => setInitialPaymentMethod(event.target.value)} disabled={initialValue <= 0}>{paymentMethods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div><button className="btn-primary self-end disabled:opacity-50" disabled={busy} onClick={create}><span className="flex items-center gap-2"><FatCowIcon name="add" size={17}/> Cadastrar</span></button></div>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_180px_220px_auto]"><div><label htmlFor="command-field-1" className="mb-1 block text-xs">Código RFID</label><input id="command-field-1" className="w-full" value={cardCode} onChange={(event) => setCardCode(event.target.value)} placeholder="Aproxime ou digite o código"/></div><div><label htmlFor="command-field-2" className="mb-1 block text-xs">Carga inicial</label><input id="command-field-2" className="w-full" type="number" min="0" step="0.01" value={initialValue || ''} onChange={(event) => setInitialValue(Number(event.target.value))}/></div><div><label htmlFor="command-field-3" className="mb-1 block text-xs">Forma de pagamento</label><select id="command-field-3" className="w-full" value={initialMethod} onChange={(event) => setInitialPaymentMethod(event.target.value)} disabled={initialValue <= 0}>{!paymentMethods.length && <option value="">Nenhuma forma disponível</option>}{paymentMethods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div><button className="btn-primary self-end disabled:opacity-50" disabled={busy} onClick={create}><span className="flex items-center gap-2"><FatCowIcon name="add" size={17}/> Cadastrar</span></button></div>
     </section>}
 
-    {canUpdate && editing && <section className="card border-brand-200 p-5"><h2 className="font-semibold">{editing.operation === 'ADD' ? 'Adicionar crédito' : 'Definir saldo'} · {editing.label}</h2><div className={`mt-3 grid gap-3 ${editing.operation === 'ADD' ? 'md:grid-cols-[160px_210px_1fr_auto]' : 'md:grid-cols-[180px_1fr_auto]'}`}><input aria-label="Valor" type="number" min="0" step="0.01" value={amount || ''} onChange={(event) => setAmount(Number(event.target.value))} placeholder="Valor"/>{editing.operation === 'ADD' && <select aria-label="Forma de pagamento" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>{paymentMethods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}<input aria-label="Motivo obrigatório" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Motivo obrigatório"/><div className="flex gap-2"><button className="btn-primary disabled:opacity-50" disabled={busy} onClick={saveValue}>{busy ? 'Salvando...' : 'Confirmar'}</button><button className="btn-secondary" onClick={() => setEditing(null)}>Cancelar</button></div></div></section>}
+    {canUpdate && editing && <section className="card border-brand-200 p-5"><h2 className="font-semibold">{editing.operation === 'ADD' ? 'Adicionar crédito' : 'Definir saldo'} · {editing.label}</h2><div className={`mt-3 grid gap-3 ${editing.operation === 'ADD' ? 'md:grid-cols-[160px_210px_1fr_auto]' : 'md:grid-cols-[180px_1fr_auto]'}`}><input aria-label="Valor" type="number" min="0" step="0.01" value={amount || ''} onChange={(event) => setAmount(Number(event.target.value))} placeholder="Valor"/>{editing.operation === 'ADD' && <select aria-label="Forma de pagamento" value={rechargeMethod} onChange={(event) => setPaymentMethod(event.target.value)}>{!paymentMethods.length && <option value="">Nenhuma forma disponível</option>}{paymentMethods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}<input aria-label="Motivo obrigatório" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Motivo obrigatório"/><div className="flex gap-2"><button className="btn-primary disabled:opacity-50" disabled={busy} onClick={saveValue}>{busy ? 'Salvando...' : 'Confirmar'}</button><button className="btn-secondary" onClick={() => setEditing(null)}>Cancelar</button></div></div></section>}
 
     <section className="card overflow-hidden"><div className="card-header flex items-center justify-between"><div><h2 className="font-semibold">Comandas recarregáveis</h2><p className="text-xs text-surface-500">Créditos disponíveis e histórico de movimentações</p></div><button aria-label="Atualizar comandas" className="btn-secondary" onClick={() => void load()}><FatCowIcon name="arrow_refresh" size={16}/>Atualizar</button></div>
       {loadError && <Notice tone="error" className="m-4">Não foi possível atualizar as comandas. Confira sua conexão e tente novamente. Os dados exibidos podem estar desatualizados.</Notice>}
@@ -110,7 +157,7 @@ export default function CommandManagement() {
             }}/>
           </div>
         </details>}
-        {selectedId === command.id && !!command.movements?.length && <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold">Outras movimentações recentes</summary><div className="mt-4 overflow-x-auto"><table className="w-full text-xs"><thead><tr className="text-left text-surface-400"><th className="py-2">Data</th><th>Operação</th><th>Pagamento</th><th>Valor</th><th>Saldo</th><th>Responsável</th><th>Motivo</th></tr></thead><tbody>{command.movements.map((movement: any) => <tr key={movement.id} className="border-t"><td className="py-2">{new Date(movement.createdAt).toLocaleString('pt-BR')}</td><td>{movementLabels[movement.type] || movement.type}</td><td>{movement.paymentMethod ? paymentMethodLabels[movement.paymentMethod] || movement.paymentMethod : '—'}</td><td className={Number(movement.movedValue) >= 0 ? 'text-emerald-600' : 'text-red-600'}>{money(movement.movedValue)}</td><td>{money(movement.newValue)}</td><td>{movement.user.name}</td><td>{movement.reason}{movement.sale && ` · Venda #${movement.sale.number}`}</td></tr>)}</tbody></table></div></details>}
+        {selectedId === command.id && !!command.movements?.length && <details className="mt-3"><summary className="cursor-pointer text-sm font-semibold">Outras movimentações recentes</summary><div className="mt-4 overflow-x-auto"><table className="w-full text-xs"><thead><tr className="text-left text-surface-400"><th className="py-2">Data</th><th>Operação</th><th>Pagamento</th><th>Valor</th><th>Saldo</th><th>Responsável</th><th>Motivo</th><th>Comprovante</th></tr></thead><tbody>{command.movements.map((movement: any) => <tr key={movement.id} className="border-t"><td className="py-2">{new Date(movement.createdAt).toLocaleString('pt-BR')}</td><td>{movementLabels[movement.type] || movement.type}</td><td>{movement.paymentLabel || (movement.paymentMethod ? paymentMethodLabels[movement.paymentMethod] || movement.paymentMethod : '—')}</td><td className={Number(movement.movedValue) >= 0 ? 'text-emerald-600' : 'text-red-600'}>{money(movement.movedValue)}</td><td>{money(movement.newValue)}</td><td>{movement.user.name}</td><td>{movement.reason}{movement.sale && ` · Venda #${movement.sale.number}`}</td><td>{movement.type === 'RECARGA' && <button className="btn-secondary" onClick={() => void api.getRechargeReceipt(movement.id).then(setReceipt).catch((err) => showToast('error', err.message))}>Ver comprovante</button>}</td></tr>)}</tbody></table></div></details>}
       </article>)}{!loading && !loadError && !filteredCommands.length && <p className="p-10 text-center text-surface-400">{emptyResults(!!search.trim(), 'Ainda não há comandas cadastradas.')}</p>}{loading && <p className="p-10 text-center text-surface-400">Carregando...</p>}</div>
       <div className="p-4"><Pagination page={page} pages={pages} total={filteredCommands.length} onChange={setPage}/></div>
     </section>

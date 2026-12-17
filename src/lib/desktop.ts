@@ -18,6 +18,7 @@ interface DesktopBridge {
   selectPrinter(printerId: string, paper: 58 | 80): Promise<NativeResult<DesktopPrinterSettings>>;
   testPrinter(): Promise<NativeResult>;
   printSale(saleId: string, reprint: boolean): Promise<NativeResult>;
+  printRecharge?(movementId: string, reprint: boolean): Promise<NativeResult>;
   setSaleInProgress?(busy: boolean): Promise<NativeResult>;
   productionStatus?(): Promise<NativeResult<{ id: string; locationId: string } | null>>;
   pairProduction?(code: string): Promise<NativeResult<{ id: string; locationId: string }>>;

@@ -176,6 +176,7 @@ export const api = {
     return request(`/commands/${encodeURIComponent(id)}/statement?${params}`);
   },
   createCommand: (cardCode: string, initialValue = 0, paymentMethod?: string) => request('/commands', { method: 'POST', body: JSON.stringify({ cardCode, initialValue, paymentMethod }) }),
+  getRechargeReceipt: (id: string) => request(`/commands/recharges/${id}/receipt`),
   identifyRefundCard: (cardCode: string) => request('/card-refunds/identify', { method: 'POST', body: JSON.stringify({ cardCode }) }),
   getCardRefunds: () => request('/card-refunds'),
   createCardRefund: (data: { commandId: string; requestId: string; amount: string; paymentMethod: string; reason: string }) => request('/card-refunds', { method: 'POST', body: JSON.stringify(data) }),

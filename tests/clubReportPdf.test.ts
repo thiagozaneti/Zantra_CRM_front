@@ -4,7 +4,6 @@ import { jsPDF } from 'jspdf';
 import { expect, it } from 'vitest';
 import { renderClubReport, type ClubReport } from '../src/lib/clubReportPdf';
 import { closingPdf, commandStatementPdf, entryPdf, inventoryPdf, reservationPdf, transferPdf } from '../src/lib/operationPdfs';
-import { saleReceiptReport } from '../src/lib/saleReceipt';
 import { cardRefundReport } from '../src/lib/cardRefundReceipt';
 import { cashReport, dailyReport, receiptsReport, statementReport, subtotals } from '../src/pages/treasury/consolidatedPdf';
 
@@ -61,14 +60,12 @@ it('registra estados reais em inventário, transferências, entradas, fechamento
   render(reservation, 'reserva');
 });
 
-it('emite extrato e comprovantes A4 sem inventar saldos ou confirmação fiscal', () => {
+it('emite extrato e devolução A4 sem inventar saldos ou confirmação fiscal', () => {
   const command = { cardMasked: '****1234', status: 'ATIVA', opening: '10.10', closing: '9.20', data: [{
     type: 'CONSUMO', previousValue: '10.10', movedValue: '-0.90', newValue: '9.20', reason: 'Compra no caixa', createdAt, user, sale: { number: 15 },
   }] };
   expect(commandStatementPdf({ ...command, opening: null, closing: null }, '', '').details?.join(' ')).toContain('sequência de movimentos não é contínua');
   render(commandStatementPdf(command, '2026-12-01', '2026-12-05'), 'extrato');
-  render(saleReceiptReport({ number: 15, status: 'ESTORNADA', createdAt, location, registeredBy: user, paymentMethod: 'PIX',
-    subtotal: '0.90', discount: '0', totalAmount: '0.90', items: [{ product, quantity: 1, unitPrice: '0.90', total: '0.90' }] }), 'venda');
   render(cardRefundReport({ id: 'demo', requestId: 'demo', createdAt, cardCode: '****1234', operator: user.name,
     amount: '0.90', previousBalance: '9.20', balance: '8.30', paymentMethod: 'DINHEIRO', reason: 'Teste de devolução' }), 'devolucao');
 });

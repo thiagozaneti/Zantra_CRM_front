@@ -4,7 +4,10 @@ import CommandManagement from '../components/CommandManagement';
 import { api } from '../lib/api';
 
 const permissions = vi.hoisted(() => ({ create: false, update: false }));
-vi.mock('../lib/api', () => ({ api: { getCommands: vi.fn(), getCommandPurchases: vi.fn(), createCommand: vi.fn(), updateCommandValue: vi.fn(), updateCommandStatus: vi.fn() } }));
+vi.mock('../lib/api', () => ({
+  request: async () => [{ code: 'PIX', name: 'PIX' }],
+  api: { getCommands: vi.fn(), getCommandPurchases: vi.fn(), createCommand: vi.fn(), updateCommandValue: vi.fn(), updateCommandStatus: vi.fn() },
+}));
 vi.mock('../components/Layout', () => ({ hasActionPermission: (permission: string) => permission === 'commands:create' ? permissions.create : permissions.update }));
 vi.mock('../components/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 

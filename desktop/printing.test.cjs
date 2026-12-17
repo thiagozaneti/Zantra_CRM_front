@@ -66,3 +66,27 @@ test('não escolhe uma fila arbitrária quando o destino automático é ambíguo
   assert.equal(automaticPrinter(physicalPrinters(queues)), null);
   assert.equal(automaticPrinter(physicalPrinters(queues, [{ Name: 'Elgin 2', Default: true }])).name, 'Elgin 2');
 });
+
+test('envia as duas vias da venda ao Windows em trabalhos separados', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'rpcc-print-copies-'));
+  try {
+    const submitted = [];
+    const printing = makePrinting({
+      legacy: false, settingsFile: join(directory, 'printer.json'), getPrinters: async () => [{ name: 'Elgin' }],
+      createPrintWindow: () => {
+        let html;
+        return { loadURL: async (url) => { html = decodeURIComponent(url); }, destroy() {}, isDestroyed: () => false,
+          webContents: { print(options, done) { submitted.push({ html, options }); done(true); } } };
+      },
+    });
+    await printing.print({ number: 42, status: 'CONCLUIDA', createdAt: '2026-12-01T12:00:00Z',
+      location: { name: 'Bar' }, registeredBy: { name: 'Operador' }, subtotal: 6, totalAmount: 6, discount: 0, paymentMethod: 'PIX',
+      items: [{ product: { name: 'Água' }, quantity: 1, unitPrice: 6, total: 6 }],
+    });
+    assert.equal(submitted.length, 2);
+    assert.match(submitted[0].html, /1ª VIA/);
+    assert.doesNotMatch(submitted[0].html, /2ª VIA/);
+    assert.match(submitted[1].html, /2ª VIA/);
+    assert.ok(submitted.every(({ options }) => options.copies === 1 && options.deviceName === 'Elgin'));
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});

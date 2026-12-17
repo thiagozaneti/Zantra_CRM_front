@@ -15,16 +15,12 @@ import { createUuid } from '../lib/uuid';
 import { downloadSaleReceipt, printSaleReceipt } from '../lib/saleReceipt';
 import { getPrintMode, PRINT_MODE_KEY } from '../lib/printMode';
 import { nativePrintAction, type DesktopPrinterSettings } from '../lib/desktop';
+import { usePaymentOptions } from '../lib/paymentTypes';
 
 type Product = { id: string; name: string; unit: string; sku?: string; barcode?: string; salePrice: number | null; availableQuantity: number; productionTypeId?: string | null };
 type CartItem = Product & { quantity: number; unitPrice: number; productionNote?: string };
 
-const paymentMethods = [
-  ['PIX', 'PIX'], ['DINHEIRO', 'Dinheiro'], ['CARTAO_DEBITO', 'Cartão de débito'],
-  ['CARTAO_CREDITO', 'Cartão de crédito'], ['COMANDA', 'Comanda RFID'], ['OUTRO', 'Outro'],
-] as const;
-type PaymentMethod = typeof paymentMethods[number][0];
-const defaultPayment = paymentMethods[0][0];
+type PaymentMethod = string;
 
 const money = (value: number | string) => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const normalizeSearch = (value = '') => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
@@ -37,6 +33,10 @@ export default function Sales() {
   const { showToast } = useToast();
   const { prompt } = useConfirm();
   const canCreate = hasActionPermission('sales:create');
+  const paymentOptions = usePaymentOptions('sale', false, canCreate);
+  const paymentMethods = paymentOptions.options.map(({ code, name }) => [code, name] as const);
+  const defaultPayment = paymentMethods.find(([code]) => code !== 'COMANDA')?.[0] || paymentMethods[0]?.[0] || '';
+  const commandPaymentAvailable = paymentOptions.options.some(({ code }) => code === 'COMANDA');
   const canReverse = hasActionPermission('sales:reverse');
   const canOverridePrice = user?.role === 'ADMINISTRADOR' || user?.role === 'GERENTE';
   const locationId = preferredWorkLocation(user?.workLocation, 'allowsSale');
@@ -45,7 +45,7 @@ export default function Sales() {
   const [search, setSearch] = useState('');
   const [saleDescription, setSaleDescription] = useState('');
   const [catalogSearch, setCatalogSearch] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(defaultPayment);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('');
   const [sales, setSales] = useState<any[]>([]);
   const [summary, setSummary] = useState({ completedSales: 0, totalAmount: 0 });
   const [saving, setSaving] = useState(false);
@@ -74,8 +74,15 @@ export default function Sales() {
   const savingRef = useRef(false);
   const completeAfterQuantity = useRef(false);
   const pendingFocus = useRef<'payment' | 'finish' | 'card' | 'code' | null>(null);
+  useEffect(() => {
+    if (!paymentOptions.loading && !paymentOptions.options.some(({ code }) => code === paymentMethod)) setPaymentMethod(defaultPayment);
+  }, [paymentMethod, paymentOptions.loading, paymentOptions.options, defaultPayment]);
 
   const selectCommand = (command: IdentifiedCommand | null) => {
+    if (command && !paymentOptions.loading && !commandPaymentAvailable) {
+      setError('O pagamento por comanda não está disponível.');
+      return;
+    }
     if (!command) { waitingForCard.current = false; pendingFocus.current = 'card'; }
     else if (cart.length && (waitingForCard.current || document.activeElement === paymentRef.current)) pendingFocus.current = 'finish';
     else pendingFocus.current = 'code';
@@ -259,6 +266,10 @@ export default function Sales() {
     if (savingRef.current || checkingCard) return;
     if (pendingProduct) { setError('Confirme ou cancele o produto em edição antes de concluir a venda.'); quantityRef.current?.focus(); return; }
     if (!locationId || !cart.length) return setError('A venda exige um local de trabalho habilitado e ao menos um produto.');
+    if (!paymentOptions.options.some(({ code }) => code === (selectedCommand ? 'COMANDA' : paymentMethod))) {
+      setError('Selecione uma forma de pagamento disponível.');
+      return;
+    }
     if (paymentMethod === 'COMANDA' && !selectedCommand) { setError('Identifique a comanda antes de concluir a venda.'); cardInputRef.current?.focus(); return; }
     if (selectedCommand && total > Number(selectedCommand.valorTotal)) return setError(`Saldo insuficiente na comanda. Disponível: ${money(selectedCommand.valorTotal)}`);
     const mode = getPrintMode();
@@ -385,6 +396,7 @@ export default function Sales() {
     setCheckingCard(checking);
   };
   const paymentKeys = (event: React.KeyboardEvent<HTMLSelectElement>) => {
+    if (!paymentMethods.length) return;
     if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
     if (checkingCard) { event.preventDefault(); return; }
     let step = 0;
@@ -565,22 +577,22 @@ export default function Sales() {
         <div className="pos-checkout-values grid min-w-0 items-end gap-2">
           {selectedCommand ? <p className="text-xs font-medium text-brand-800">Pagamento com saldo da comanda</p> : <label className="grid min-w-0 gap-1 text-xs font-semibold">Forma de pagamento
             <select ref={paymentRef} aria-label="Forma de pagamento" aria-describedby="sale-payment-keys" className="min-w-0 w-full font-normal"
-              value={paymentMethod} disabled={saving} onChange={(event) => {
+              value={paymentMethod} disabled={saving || !paymentMethods.length} onChange={(event) => {
                 if (checkingCard) return;
                 paymentShortcut.current = null;
                 const method = event.target.value as PaymentMethod;
                 changePayment(method);
                 if (method === 'COMANDA') cardInputRef.current?.focus();
               }}
-              onKeyDown={paymentKeys}>{paymentMethods.map(([value, label], i) => <option key={value} value={value}>{i + 1} · {label}</option>)}</select>
-            <span id="sale-payment-keys" className="font-normal text-surface-600">Use as setas ou 1 a {Math.min(6, paymentMethods.length)}.</span>
+              onKeyDown={paymentKeys}>{!paymentMethods.length && <option value="">{paymentOptions.loading ? 'Carregando…' : 'Nenhuma forma disponível'}</option>}{paymentMethods.map(([value, label], i) => <option key={value} value={value}>{i < 6 && `${i + 1} · `}{label}</option>)}</select>
+            <span id="sale-payment-keys" className="font-normal text-surface-600">{paymentOptions.error || (paymentMethods.length > 0 && `Use as setas ou 1 a ${Math.min(6, paymentMethods.length)}.`)}</span>
           </label>}
           <div className="min-w-0 text-right">
             <p className="text-xs font-semibold text-surface-700">Total dos produtos</p>
             <strong className="pos-value break-words font-bold tabular-nums text-surface-900">{money(total)}</strong>
           </div>
         </div>
-        <button ref={finishRef} type="button" className="btn-primary mt-1 w-full" disabled={saving || checkingCard || !cart.length || !!pendingProduct || (paymentMethod === 'COMANDA' && !selectedCommand)}
+        <button ref={finishRef} type="button" className="btn-primary mt-1 w-full" disabled={saving || checkingCard || !cart.length || !!pendingProduct || !paymentMethod || (selectedCommand ? !commandPaymentAvailable : paymentMethod === 'COMANDA')}
           onKeyDown={(event) => { if (event.key === 'Enter' && event.repeat) event.preventDefault(); }} onClick={finishSale}>{saving ? 'Processando...' : 'Concluir venda'}</button>
       </div>}
     </footer>
@@ -588,7 +600,7 @@ export default function Sales() {
     {salesOpen && <div className="fixed inset-0 z-[70] flex items-center justify-center bg-surface-950/50 p-3 " onMouseDown={(event) => event.target === event.currentTarget && setSalesOpen(false)}><section className="flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-sm bg-white "><div className="card-header flex shrink-0 items-center justify-between gap-3"><div><h2 className="font-semibold">Vendas recentes</h2><p className="text-xs text-surface-500">{summary.completedSales} vendas • {money(summary.totalAmount)}</p></div><button className="rounded-sm p-2 text-surface-500 hover:bg-surface-100" title="Fechar" onClick={() => setSalesOpen(false)}><FatCowIcon name="cross" size={19}/></button></div><div className="min-h-0 overflow-y-auto">
       <div className="divide-y md:hidden">{sales.map((sale) => <div key={sale.id} className="p-4"><div className="flex justify-between"><div><p className="font-semibold">Venda #{sale.number}</p><p className="text-xs text-surface-400">{sale.location.name} · {sale.registeredBy.name}{sale.command && ' · RFID'}</p><PrintStatus status={sale.printJobs?.[0]?.status}/></div><p className="font-semibold">{money(sale.totalAmount)}</p></div><div className="mt-3 flex items-center justify-between text-xs"><span className={sale.status === 'CONCLUIDA' ? 'text-emerald-600' : 'text-red-600'}>{sale.status === 'CONCLUIDA' ? 'Concluída' : 'Estornada'}</span><span className="text-surface-400">{new Date(sale.createdAt).toLocaleString('pt-BR')}</span><SaleActions sale={sale} canReverse={canReverse} printing={printingSaleId === sale.id} canReprint={canReprint} onReprint={reprintSale} onReverse={reverseSale}/></div></div>)}</div>
       <div className="hidden overflow-x-auto md:block"><table className="w-full text-sm"><thead><tr className="bg-surface-50 border-b">{['Número','Data','Bar','Operador','Itens','Pagamento','Total','Situação',''].map((heading) => <th key={heading} className={['Itens', 'Total'].includes(heading) ? 'numeric px-4 py-3' : 'px-4 py-3 text-left'}>{heading}</th>)}</tr></thead>
-      <tbody>{sales.map((sale) => <tr key={sale.id} className="border-b border-surface-100"><td className="px-4 py-3 font-semibold">#{sale.number}{sale.command && <span className="ml-1 text-xs text-brand-600">RFID</span>}<PrintStatus status={sale.printJobs?.[0]?.status}/></td><td className="px-4 py-3">{new Date(sale.createdAt).toLocaleString('pt-BR')}</td><td className="px-4 py-3">{sale.location.name}</td><td className="px-4 py-3">{sale.registeredBy.name}</td><td className="numeric px-4 py-3">{sale.items.length}</td><td className="px-4 py-3">{paymentMethods.find(([value]) => value === sale.paymentMethod)?.[1] || sale.paymentMethod}</td><td className="numeric px-4 py-3 font-semibold">{money(sale.totalAmount)}</td><td className="px-4 py-3">{sale.status === 'CONCLUIDA' ? <span className="text-emerald-600">Concluída</span> : <span className="text-red-600">Estornada</span>}</td><td className="px-4 py-3"><SaleActions sale={sale} canReverse={canReverse} printing={printingSaleId === sale.id} canReprint={canReprint} onReprint={reprintSale} onReverse={reverseSale}/></td></tr>)}</tbody></table></div>
+      <tbody>{sales.map((sale) => <tr key={sale.id} className="border-b border-surface-100"><td className="px-4 py-3 font-semibold">#{sale.number}{sale.command && <span className="ml-1 text-xs text-brand-600">RFID</span>}<PrintStatus status={sale.printJobs?.[0]?.status}/></td><td className="px-4 py-3">{new Date(sale.createdAt).toLocaleString('pt-BR')}</td><td className="px-4 py-3">{sale.location.name}</td><td className="px-4 py-3">{sale.registeredBy.name}</td><td className="numeric px-4 py-3">{sale.items.length}</td><td className="px-4 py-3">{sale.paymentLabel || paymentMethods.find(([value]) => value === sale.paymentMethod)?.[1] || sale.paymentMethod}</td><td className="numeric px-4 py-3 font-semibold">{money(sale.totalAmount)}</td><td className="px-4 py-3">{sale.status === 'CONCLUIDA' ? <span className="text-emerald-600">Concluída</span> : <span className="text-red-600">Estornada</span>}</td><td className="px-4 py-3"><SaleActions sale={sale} canReverse={canReverse} printing={printingSaleId === sale.id} canReprint={canReprint} onReprint={reprintSale} onReverse={reverseSale}/></td></tr>)}</tbody></table></div>
       {!sales.length && <p className="p-8 text-center text-surface-400">Nenhuma venda registrada</p>}
     </div></section></div>}
   </div>;
@@ -598,6 +610,10 @@ function SaleActions({ sale, canReverse, printing, canReprint, onReprint, onReve
   const { showToast } = useToast();
   return <span className="flex flex-wrap gap-1.5">
     <button type="button" aria-label={`Baixar PDF da venda ${sale.number}`} className="btn-secondary px-2 py-1" onClick={() => void downloadSaleReceipt(sale).catch(() => showToast('error', 'Não foi possível gerar o comprovante.'))}><FatCowIcon name="page_white_get" size={16}/>Baixar PDF</button>
+    {getPrintMode() === 'agent' && <button type="button" className="btn-secondary px-2 py-1" onClick={() => {
+      try { printSaleReceipt(sale, true); }
+      catch { showToast('error', 'Não foi possível abrir a impressão pelo navegador.'); }
+    }}>Imprimir as duas vias pelo navegador</button>}
     <button type="button" disabled={printing || !canReprint} aria-label={`Reimprimir venda ${sale.number}`} className="btn-secondary px-2 py-1" onClick={() => void onReprint(sale)}><FatCowIcon name="printer" size={16}/>Reimprimir</button>
     {canReverse && sale.status === 'CONCLUIDA' && <button type="button" aria-label={`Estornar venda ${sale.number}`} className="btn-secondary px-2 py-1 text-red-700" onClick={() => void onReverse(sale)}><FatCowIcon name="arrow_undo" size={16}/>Estornar</button>}
   </span>;
