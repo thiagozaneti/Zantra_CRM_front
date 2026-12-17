@@ -265,7 +265,7 @@ describe('Frente de vendas', () => {
   it('Shift+Enter volta à busca e não seleciona produto ambíguo sem escolha', async () => {
     vi.mocked(api.getSaleProducts).mockResolvedValue([product, { ...product, id: 'p2', name: 'Refrigerante zero', sku: '456' }]);
     renderSales();
-    const search = await screen.findByLabelText('Descrição (F4)');
+    const search = await screen.findByLabelText('Código (F2)');
     fireEvent.change(search, { target: { value: 'Refrigerante' } });
     await screen.findByRole('button', { name: /Refrigerante zero/ });
     fireEvent.keyDown(search, { key: 'Enter' });
@@ -323,18 +323,49 @@ describe('Frente de vendas', () => {
     expect(api.createSale).not.toHaveBeenCalled();
   });
 
-  it('F4 busca pelo nome com caixa, acentos, espaços e ordem das palavras diferentes', async () => {
-    vi.mocked(api.getSaleProducts).mockResolvedValue([product, { ...product, id: 'p2', name: 'Água mineral sem gás', sku: '987' }]);
+  it('busca pelo nome no F2 com caixa, acentos, espaços e ordem das palavras diferentes', async () => {
+    vi.mocked(api.getSaleProducts).mockResolvedValue([product, { ...product, id: 'p2', name: 'Água mineral sem gás', sku: '987', barcode: '7890123456796' }]);
     renderSales();
-    fireEvent.keyDown(screen.getByLabelText('Número ou leitura da comanda'), { key: 'F4' });
-    const description = screen.getByLabelText('Descrição (F4)');
-    expect(document.activeElement).toBe(description);
-    fireEvent.change(description, { target: { value: '  GAS   AGUA  ' } });
-    await screen.findByRole('button', { name: /Água mineral/ });
+    fireEvent.keyDown(screen.getByLabelText('Número ou leitura da comanda'), { key: 'F2' });
+    const search = screen.getByLabelText('Código (F2)');
+    expect(document.activeElement).toBe(search);
+    fireEvent.change(search, { target: { value: '  GAS   AGUA  ' } });
+    const row = await screen.findByRole('button', { name: /Água mineral/ });
+    expect(row.textContent).toContain('SKU: 987');
+    expect(row.textContent).toContain('Barras: 7890123456796');
     expect(screen.queryByRole('button', { name: /Refrigerante/ })).toBeNull();
-    fireEvent.keyDown(description, { key: 'Enter' });
+    fireEvent.keyDown(search, { key: 'Enter' });
     expect(screen.getByText('Produto selecionado:').parentElement?.textContent).toContain('Água mineral sem gás');
     expect(document.activeElement).toBe(screen.getByLabelText('Quantidade (un)'));
+  });
+
+  it('não mostra SKU vazio nem usa código de barras como SKU', async () => {
+    vi.mocked(api.getSaleProducts).mockResolvedValue([{ ...product, sku: '  ' }]);
+    renderSales();
+    fireEvent.change(screen.getByLabelText('Código (F2)'), { target: { value: product.barcode } });
+    const row = await screen.findByRole('button', { name: /Refrigerante/ });
+    expect(row.textContent).toContain(`Barras: ${product.barcode}`);
+    expect(row.textContent).not.toContain('SKU:');
+  });
+
+  it('F4 edita apenas a descrição da venda, preserva o texto ao adicionar itens e grava em notes', async () => {
+    renderSales();
+    const card = screen.getByLabelText('Número ou leitura da comanda');
+    fireEvent.keyDown(card, { key: 'F4' });
+    const description = screen.getByLabelText<HTMLInputElement>('Descrição da venda (F4)');
+    expect(document.activeElement).toBe(description);
+    fireEvent.change(description, { target: { value: '  Refrigerante para o evento  ' } });
+    fireEvent.keyDown(description, { key: 'Enter' });
+    expect(document.activeElement).toBe(description);
+    expect(screen.queryByRole('region', { name: 'Resultados da busca' })).toBeNull();
+    expect(screen.queryByText(/Produto selecionado/)).toBeNull();
+    expect(api.createSale).not.toHaveBeenCalled();
+
+    await addRefrigerante();
+    expect(description.value).toBe('  Refrigerante para o evento  ');
+    fireEvent.click(screen.getByRole('button', { name: 'Concluir venda' }));
+    await waitFor(() => expect(api.createSale).toHaveBeenCalledWith(expect.objectContaining({ notes: 'Refrigerante para o evento' })));
+    await waitFor(() => expect(description.value).toBe(''));
   });
 });
 

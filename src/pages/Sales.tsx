@@ -43,7 +43,7 @@ export default function Sales() {
   const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState('');
-  const [description, setDescription] = useState('');
+  const [saleDescription, setSaleDescription] = useState('');
   const [catalogSearch, setCatalogSearch] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(defaultPayment);
   const [sales, setSales] = useState<any[]>([]);
@@ -64,7 +64,6 @@ export default function Sales() {
   const [searchIndex, setSearchIndex] = useState<number | null>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLInputElement>(null);
-  const searchRef = useRef<HTMLInputElement | null>(null);
   const quantityRef = useRef<HTMLInputElement>(null);
   const paymentRef = useRef<HTMLSelectElement>(null);
   const cardInputRef = useRef<HTMLInputElement>(null);
@@ -74,7 +73,7 @@ export default function Sales() {
   const paymentShortcut = useRef<{ previous: PaymentMethod; at: number } | null>(null);
   const savingRef = useRef(false);
   const completeAfterQuantity = useRef(false);
-  const pendingFocus = useRef<'search' | 'payment' | 'finish' | 'card' | 'code' | null>(null);
+  const pendingFocus = useRef<'payment' | 'finish' | 'card' | 'code' | null>(null);
 
   const selectCommand = (command: IdentifiedCommand | null) => {
     if (!command) { waitingForCard.current = false; pendingFocus.current = 'card'; }
@@ -97,7 +96,6 @@ export default function Sales() {
 
   useEffect(() => {
     if (saving || pendingProduct || !pendingFocus.current) return;
-    if (pendingFocus.current === 'search') searchRef.current?.focus();
     if (pendingFocus.current === 'payment') paymentRef.current?.focus();
     if (pendingFocus.current === 'finish') finishRef.current?.focus();
     if (pendingFocus.current === 'card') cardInputRef.current?.focus();
@@ -181,7 +179,7 @@ export default function Sales() {
 
   useEffect(() => {
     let current = true;
-    setCart([]); setProducts([]); setPendingProduct(null); setSearchIndex(null);
+    setCart([]); setProducts([]); setPendingProduct(null); setSearchIndex(null); setSaleDescription('');
     setSelectedCommand(null); setPaymentMethod(defaultPayment);
     setProductsLoading(!!locationId);
     if (locationId) api.getSaleProducts(locationId).then((rows) => { if (current) setProducts(rows); })
@@ -194,7 +192,7 @@ export default function Sales() {
   const index = useMemo(() => products.map((product) => ({
     product, name: normalizeSearch(product.name), codes: [product.sku, product.barcode].filter(Boolean).map((value) => normalizeSearch(value)),
   })), [products]);
-  const term = normalizeSearch(search || description);
+  const term = normalizeSearch(search);
   const filteredProducts = useMemo(() => {
     if (!term) return [];
     const words = term.split(/\s+/);
@@ -247,10 +245,10 @@ export default function Sales() {
       if (existing) return current.map((item) => item.id === product.id ? { ...item, quantity: Number((item.quantity + quantity).toFixed(3)) } : item);
       return [...current, { ...product, quantity, unitPrice: Number(product.salePrice) }];
     });
-    if (returnToSearch) pendingFocus.current = 'search';
+    if (returnToSearch) pendingFocus.current = 'code';
     else if (selectedCommand) pendingFocus.current = 'finish';
     else pendingFocus.current = 'payment';
-    setPendingProduct(null); setSearch(''); setDescription(''); setSearchIndex(null); setError('');
+    setPendingProduct(null); setSearch(''); setSearchIndex(null); setError('');
   };
 
   const setQuantity = (id: string, quantity: number) => setCart((current) => current
@@ -270,7 +268,7 @@ export default function Sales() {
     try {
       if (window.rpccDesktop?.setSaleInProgress) await window.rpccDesktop.setSaleInProgress(true).catch(() => {});
       const sale = await api.createSale({
-        locationId, paymentMethod: selectedCommand ? 'COMANDA' : paymentMethod, customerName: null, notes: null,
+        locationId, paymentMethod: selectedCommand ? 'COMANDA' : paymentMethod, customerName: null, notes: saleDescription.trim() || null,
         comandaId: selectedCommand?.comandaId || null, requestId: createUuid(), printReceipt: !direct,
         ...(direct ? { printMode: mode } : {}),
         ...(window.rpccDesktop?.productionStatus ? { productionDesktop: true } : {}),
@@ -279,7 +277,7 @@ export default function Sales() {
       showToast('success', `Venda #${sale.number} concluída — ${money(sale.totalAmount)}`);
       if (sale.productionWarning) showToast('warning', sale.productionWarning);
       pendingFocus.current = 'card';
-      setCart([]);
+      setCart([]); setSaleDescription('');
       setSelectedCommand(null); setPaymentMethod(defaultPayment); waitingForCard.current = false;
       if (direct) {
         setOperationStatus('Venda concluída');
@@ -359,7 +357,6 @@ export default function Sales() {
   };
 
   const searchKeys = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    searchRef.current = event.currentTarget;
     if (pendingProduct) {
       if (event.key === 'Enter') { event.preventDefault(); quantityRef.current?.focus(); }
       return;
@@ -452,7 +449,7 @@ export default function Sales() {
 
   return <div className="pos-screen grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto]" onKeyDown={(event) => {
     if (salesOpen || saving || event.ctrlKey || event.altKey || event.metaKey || !canCreate) return;
-    if (event.key === 'Escape' && pendingProduct) { event.preventDefault(); pendingFocus.current = 'search'; setPendingProduct(null); setError(''); return; }
+    if (event.key === 'Escape' && pendingProduct && event.target !== descriptionRef.current) { event.preventDefault(); pendingFocus.current = 'code'; setPendingProduct(null); setError(''); return; }
     if (!['F2', 'F4', 'F6'].includes(event.key)) return;
     event.preventDefault();
     if (event.key === 'F2') { codeRef.current?.focus(); codeRef.current?.select(); }
@@ -483,7 +480,7 @@ export default function Sales() {
             <label className="grid min-w-0 gap-1 text-xs font-semibold">Código (F2)
               <input ref={codeRef} className="min-w-0 w-full" placeholder="SKU, barras ou nome" value={pendingProduct?.sku || pendingProduct?.barcode || search}
                 readOnly={!!pendingProduct} disabled={saving} onKeyDown={searchKeys} onChange={(event) => {
-                  setSearch(event.target.value); setDescription(''); setSearchIndex(null); setError('');
+                  setSearch(event.target.value); setSearchIndex(null); setError('');
                 }}/>
             </label>
             <label className="grid min-w-0 gap-1 text-xs font-semibold">Quantidade
@@ -493,27 +490,27 @@ export default function Sales() {
                   if (event.key === 'Enter') { event.preventDefault(); if (!event.repeat) confirmPendingProduct(event.shiftKey, !event.shiftKey); }
                 }}/>
             </label>
-            <label className="pos-description grid min-w-0 gap-1 text-xs font-semibold">Descrição (F4)
-              <input ref={descriptionRef} className="min-w-0 w-full" placeholder="Nome do produto" value={pendingProduct?.name || description}
-                readOnly={!!pendingProduct} disabled={saving} onKeyDown={searchKeys} onChange={(event) => {
-                  setDescription(event.target.value); setSearch(''); setSearchIndex(null); setError('');
-                }}/>
+            <label className="pos-description grid min-w-0 gap-1 text-xs font-semibold">Descrição da venda (F4)
+              <input ref={descriptionRef} className="min-w-0 w-full" placeholder="Descrição opcional da venda"
+                maxLength={500} value={saleDescription} disabled={saving}
+                onChange={(event) => setSaleDescription(event.target.value)}/>
             </label>
           </div>
           {pendingProduct && <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-200 px-3 py-2 text-xs">
             <p><strong>Produto selecionado:</strong> {pendingProduct.name} · Disponível: {Number((pendingProduct.availableQuantity - quantityInCart(pendingProduct.id)).toFixed(3)).toLocaleString('pt-BR')} {pendingProduct.unit}</p>
             <div className="flex gap-2">
               <button type="button" className="btn-primary" onClick={() => confirmPendingProduct()}>Adicionar</button>
-              <button type="button" className="btn-secondary" onClick={() => { pendingFocus.current = 'search'; setPendingProduct(null); setError(''); }}>Cancelar</button>
+              <button type="button" className="btn-secondary" onClick={() => { pendingFocus.current = 'code'; setPendingProduct(null); setError(''); }}>Cancelar</button>
             </div>
           </div>}
           {!pendingProduct && term && <section aria-label="Resultados da busca" className="border-b border-surface-200 px-3 py-1.5">
             <div className="pos-search-results overflow-y-auto">
               {filteredProducts.map((product, row) => <button key={product.id} id={`sale-match-${row}`} type="button"
-                onClick={() => { searchRef.current = search ? codeRef.current : descriptionRef.current; beginProduct(product); }}
+                onClick={() => beginProduct(product)}
                 className={`block w-full break-words border-b border-surface-100 px-2 py-1 text-left text-xs hover:bg-brand-50 disabled:opacity-50 ${row === searchIndex ? 'bg-brand-100' : 'bg-white'}`}
                 disabled={saving || product.salePrice === null || quantityInCart(product.id) >= product.availableQuantity}>
-                <strong>{product.name}</strong>{(product.sku || product.barcode) && ` · ${product.sku || product.barcode}`}
+                <strong>{product.name}</strong>{product.sku?.trim() && <span> · SKU: {product.sku.trim()}</span>}
+                {product.barcode?.trim() && <span> · Barras: {product.barcode.trim()}</span>}
                 {' · '}{product.salePrice === null ? 'Sem preço' : money(product.salePrice)} · {Number((product.availableQuantity - quantityInCart(product.id)).toFixed(3)).toLocaleString('pt-BR')} {product.unit}
               </button>)}
               {productsLoading && <p role="status" className="py-1 text-xs text-surface-600">Carregando produtos...</p>}
