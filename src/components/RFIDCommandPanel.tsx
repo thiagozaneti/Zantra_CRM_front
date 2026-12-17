@@ -12,7 +12,11 @@ const labels: Record<ReaderStatus, string> = {
   invalid: 'Leitura inválida', error: 'Falha de comunicação',
 };
 
-export default function RFIDCommandPanel({ enabled, busy, selected, onSelect, cardInputRef }: { enabled: boolean; busy: boolean; selected: IdentifiedCommand | null; onSelect: (command: IdentifiedCommand | null) => void; cardInputRef?: RefObject<HTMLInputElement> }) {
+export default function RFIDCommandPanel({ enabled, busy, selected, onSelect, onChecking, readerTargetRef, cardInputRef }: {
+  enabled: boolean; busy: boolean; selected: IdentifiedCommand | null;
+  onSelect: (command: IdentifiedCommand | null) => void; onChecking?: (checking: boolean) => void;
+  readerTargetRef?: RefObject<HTMLElement>; cardInputRef?: RefObject<HTMLInputElement>;
+}) {
   const [status, setStatus] = useState<ReaderStatus>('waiting');
   const [cardInput, setCardInput] = useState('');
   const identifying = useRef(false);
@@ -20,6 +24,7 @@ export default function RFIDCommandPanel({ enabled, busy, selected, onSelect, ca
   const identify = useCallback(async (cardCode: string) => {
     if (identifying.current) return;
     identifying.current = true;
+    onChecking?.(true);
     setStatus('processing');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 7000);
@@ -32,11 +37,12 @@ export default function RFIDCommandPanel({ enabled, busy, selected, onSelect, ca
       else if (error?.code === 'RFID_CARD_BLOCKED' || error?.code === 'COMANDA_UNAVAILABLE') setStatus('blocked');
       else setStatus('error');
       throw error;
-    } finally { clearTimeout(timer); identifying.current = false; }
-  }, [onSelect]);
+    } finally { clearTimeout(timer); identifying.current = false; onChecking?.(false); }
+  }, [onSelect, onChecking]);
 
   const reader = useRFIDReader({
     enabled: enabled && !busy && !selected && status !== 'processing',
+    shortcutTargetRef: readerTargetRef,
     preventDefaultWhenActive: true,
     onRead: identify,
     onInvalidRead: () => setStatus('invalid'),

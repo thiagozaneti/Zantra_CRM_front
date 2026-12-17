@@ -22,7 +22,9 @@ type CartItem = Product & { quantity: number; unitPrice: number; productionNote?
 const paymentMethods = [
   ['PIX', 'PIX'], ['DINHEIRO', 'Dinheiro'], ['CARTAO_DEBITO', 'Cartão de débito'],
   ['CARTAO_CREDITO', 'Cartão de crédito'], ['COMANDA', 'Comanda RFID'], ['OUTRO', 'Outro'],
-];
+] as const;
+type PaymentMethod = typeof paymentMethods[number][0];
+const defaultPayment = paymentMethods[0][0];
 
 const money = (value: number | string) => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const normalizeSearch = (value = '') => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
@@ -43,13 +45,14 @@ export default function Sales() {
   const [search, setSearch] = useState('');
   const [description, setDescription] = useState('');
   const [catalogSearch, setCatalogSearch] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('PIX');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(defaultPayment);
   const [sales, setSales] = useState<any[]>([]);
   const [summary, setSummary] = useState({ completedSales: 0, totalAmount: 0 });
   const [saving, setSaving] = useState(false);
   const [productsLoading, setProductsLoading] = useState(!!locationId);
   const [error, setError] = useState('');
   const [selectedCommand, setSelectedCommand] = useState<IdentifiedCommand | null>(null);
+  const [checkingCard, setCheckingCard] = useState(false);
   const [operationStatus, setOperationStatus] = useState('');
   const [printingSaleId, setPrintingSaleId] = useState<string | null>(null);
   const [printMode, setPrintMode] = useState(getPrintMode);
@@ -68,15 +71,17 @@ export default function Sales() {
   const finishRef = useRef<HTMLButtonElement>(null);
   const reprinting = useRef(false);
   const waitingForCard = useRef(false);
+  const paymentShortcut = useRef<{ previous: PaymentMethod; at: number } | null>(null);
   const savingRef = useRef(false);
   const completeAfterQuantity = useRef(false);
   const pendingFocus = useRef<'search' | 'payment' | 'finish' | 'card' | 'code' | null>(null);
 
   const selectCommand = (command: IdentifiedCommand | null) => {
     if (!command) { waitingForCard.current = false; pendingFocus.current = 'card'; }
-    else if (!waitingForCard.current || !cart.length) pendingFocus.current = 'code';
+    else if (cart.length && (waitingForCard.current || document.activeElement === paymentRef.current)) pendingFocus.current = 'finish';
+    else pendingFocus.current = 'code';
     setSelectedCommand(command);
-    setPaymentMethod(command ? 'COMANDA' : 'PIX');
+    setPaymentMethod(command ? 'COMANDA' : defaultPayment);
     setOperationStatus(command ? 'Comanda identificada e pronta para consumo' : '');
   };
 
@@ -177,7 +182,7 @@ export default function Sales() {
   useEffect(() => {
     let current = true;
     setCart([]); setProducts([]); setPendingProduct(null); setSearchIndex(null);
-    setSelectedCommand(null); setPaymentMethod('PIX');
+    setSelectedCommand(null); setPaymentMethod(defaultPayment);
     setProductsLoading(!!locationId);
     if (locationId) api.getSaleProducts(locationId).then((rows) => { if (current) setProducts(rows); })
       .catch((err: Error) => { if (current) setError(err.message); })
@@ -191,11 +196,11 @@ export default function Sales() {
   })), [products]);
   const term = normalizeSearch(search || description);
   const filteredProducts = useMemo(() => {
-    if (!term) return products;
+    if (!term) return [];
     const words = term.split(/\s+/);
-    return index.filter(({ name, codes }) => search ? codes.some((code) => code.includes(term)) : words.every((word) => name.includes(word)))
+    return index.filter(({ name, codes }) => codes.some((code) => code.includes(term)) || words.every((word) => name.includes(word)))
       .map(({ product }) => product);
-  }, [index, products, search, term]);
+  }, [index, term]);
 
   const total = cart.reduce((sum, item) => sum + Math.round(item.quantity * Math.round(item.unitPrice * 100)), 0) / 100;
   const quantityInCart = (productId: string) => cart.find((item) => item.id === productId)?.quantity || 0;
@@ -213,10 +218,8 @@ export default function Sales() {
 
   const chooseSearchedProduct = () => {
     if (!term) { setError('Informe o código ou nome do produto.'); return; }
-    const exact = filteredProducts.filter((product) => {
-      if (search) return [product.sku, product.barcode].some((value) => normalizeSearch(value) === term);
-      return normalizeSearch(product.name).replace(/\s+/g, ' ') === term.replace(/\s+/g, ' ');
-    });
+    const exactCode = filteredProducts.filter((product) => [product.sku, product.barcode].some((value) => normalizeSearch(value) === term));
+    const exact = exactCode.length ? exactCode : filteredProducts.filter((product) => normalizeSearch(product.name).replace(/\s+/g, ' ') === term.replace(/\s+/g, ' '));
     let product: Product | undefined;
     if (searchIndex !== null) product = filteredProducts[searchIndex];
     else if (exact.length === 1) product = exact[0];
@@ -237,7 +240,7 @@ export default function Sales() {
       return;
     }
     if (quantity > remaining) { setError(`Estoque insuficiente. Disponível: ${remaining.toLocaleString('pt-BR')} ${pendingProduct.unit}.`); return; }
-    completeAfterQuantity.current = finishAfterAdd;
+    completeAfterQuantity.current = finishAfterAdd && !!selectedCommand;
     const product = pendingProduct;
     setCart((current) => {
       const existing = current.find((item) => item.id === product.id);
@@ -250,25 +253,12 @@ export default function Sales() {
     setPendingProduct(null); setSearch(''); setDescription(''); setSearchIndex(null); setError('');
   };
 
-  const addProduct = (product: Product) => {
-    if (product.salePrice === null) return setError(`Cadastre o preço de venda de ${product.name}`);
-    const available = Number((product.availableQuantity - quantityInCart(product.id)).toFixed(3));
-    if (available <= 0) return setError(`Não há mais estoque disponível de ${product.name} neste local`);
-    setError('');
-    setCart((current) => {
-      const existing = current.find((item) => item.id === product.id);
-      if (existing) return current.map((item) => item.id === product.id ? { ...item, quantity: Number(Math.min(item.availableQuantity, item.quantity + 1).toFixed(3)) } : item);
-      return [...current, { ...product, quantity: Math.min(1, product.availableQuantity), unitPrice: Number(product.salePrice) }];
-    });
-    setSearch(''); setDescription(''); setSearchIndex(null);
-  };
-
   const setQuantity = (id: string, quantity: number) => setCart((current) => current
     .map((item) => item.id === id ? { ...item, quantity: Math.max(0, Math.min(item.availableQuantity, quantity)) } : item)
     .filter((item) => item.quantity > 0));
 
   const finishSale = async () => {
-    if (savingRef.current) return;
+    if (savingRef.current || checkingCard) return;
     if (pendingProduct) { setError('Confirme ou cancele o produto em edição antes de concluir a venda.'); quantityRef.current?.focus(); return; }
     if (!locationId || !cart.length) return setError('A venda exige um local de trabalho habilitado e ao menos um produto.');
     if (paymentMethod === 'COMANDA' && !selectedCommand) { setError('Identifique a comanda antes de concluir a venda.'); cardInputRef.current?.focus(); return; }
@@ -280,7 +270,7 @@ export default function Sales() {
     try {
       if (window.rpccDesktop?.setSaleInProgress) await window.rpccDesktop.setSaleInProgress(true).catch(() => {});
       const sale = await api.createSale({
-        locationId, paymentMethod, customerName: null, notes: null,
+        locationId, paymentMethod: selectedCommand ? 'COMANDA' : paymentMethod, customerName: null, notes: null,
         comandaId: selectedCommand?.comandaId || null, requestId: createUuid(), printReceipt: !direct,
         ...(direct ? { printMode: mode } : {}),
         ...(window.rpccDesktop?.productionStatus ? { productionDesktop: true } : {}),
@@ -290,7 +280,7 @@ export default function Sales() {
       if (sale.productionWarning) showToast('warning', sale.productionWarning);
       pendingFocus.current = 'card';
       setCart([]);
-      setSelectedCommand(null); setPaymentMethod('PIX'); waitingForCard.current = false;
+      setSelectedCommand(null); setPaymentMethod(defaultPayment); waitingForCard.current = false;
       if (direct) {
         setOperationStatus('Venda concluída');
         if (sale.idempotent) {
@@ -385,6 +375,48 @@ export default function Sales() {
       return Math.min(filteredProducts.length - 1, Math.max(0, current + step));
     });
   };
+  const changePayment = (method: PaymentMethod) => {
+    setPaymentMethod(method);
+    waitingForCard.current = method === 'COMANDA';
+    setError('');
+  };
+  const checkCard = (checking: boolean) => {
+    if (checking && paymentShortcut.current && document.activeElement === paymentRef.current) {
+      changePayment(paymentShortcut.current.previous);
+    }
+    paymentShortcut.current = null;
+    setCheckingCard(checking);
+  };
+  const paymentKeys = (event: React.KeyboardEvent<HTMLSelectElement>) => {
+    if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (checkingCard) { event.preventDefault(); return; }
+    let step = 0;
+    if (['ArrowDown', 'ArrowRight'].includes(event.key)) step = 1;
+    if (['ArrowUp', 'ArrowLeft'].includes(event.key)) step = -1;
+    if (step) {
+      event.preventDefault();
+      paymentShortcut.current = null;
+      const current = paymentMethods.findIndex(([value]) => value === paymentMethod);
+      const next = Math.min(paymentMethods.length - 1, Math.max(0, current + step));
+      changePayment(paymentMethods[next][0]);
+      return;
+    }
+    if (/^\d$/.test(event.key)) {
+      event.preventDefault();
+      const option = paymentMethods[Number(event.key) - 1];
+      const now = performance.now();
+      const last = paymentShortcut.current;
+      paymentShortcut.current = { previous: last && now - last.at <= 80 ? last.previous : paymentMethod, at: now };
+      if (option && Number(event.key) <= 6) changePayment(option[0]);
+      return;
+    }
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    paymentShortcut.current = null;
+    if (event.repeat) return;
+    if (paymentMethod === 'COMANDA') { waitingForCard.current = true; cardInputRef.current?.focus(); }
+    else finishRef.current?.focus();
+  };
   useEffect(() => {
     if (searchIndex !== null) document.getElementById(`sale-match-${searchIndex}`)?.scrollIntoView?.({ block: 'nearest' });
   }, [searchIndex]);
@@ -440,7 +472,8 @@ export default function Sales() {
       {error && <Notice tone="error" className="mt-2">{error}</Notice>}
       {canCreate && !locationId && <Notice tone="warning" className="mt-2">Este local de trabalho não está habilitado para vendas. Entre novamente e selecione um local de vendas no login.</Notice>}
       {canCreate && locationId && <div className="pos-workbench">
-        <div className="pos-card min-w-0"><RFIDCommandPanel enabled={!salesOpen} busy={saving || !!pendingProduct} selected={selectedCommand} onSelect={selectCommand} cardInputRef={cardInputRef}/></div>
+        <div className="pos-card min-w-0"><RFIDCommandPanel enabled={!salesOpen} busy={saving || !!pendingProduct} selected={selectedCommand}
+          onSelect={selectCommand} onChecking={checkCard} readerTargetRef={paymentRef} cardInputRef={cardInputRef}/></div>
         <div className="pos-balance flex min-w-0 flex-wrap items-center justify-between gap-x-2 px-3 py-2">
           <span className="text-sm font-semibold text-surface-700">Saldo disponível</span>
           <strong className="pos-value break-words font-bold tabular-nums text-surface-900">{selectedCommand ? money(selectedCommand.valorTotal) : '—'}</strong>
@@ -448,7 +481,7 @@ export default function Sales() {
         <section className="pos-items flex min-w-0 flex-col">
           <div className="pos-fields grid min-w-0 gap-2 border-b border-surface-200 px-3 py-2">
             <label className="grid min-w-0 gap-1 text-xs font-semibold">Código (F2)
-              <input ref={codeRef} className="min-w-0 w-full" placeholder="SKU ou barras" value={pendingProduct?.sku || pendingProduct?.barcode || search}
+              <input ref={codeRef} className="min-w-0 w-full" placeholder="SKU, barras ou nome" value={pendingProduct?.sku || pendingProduct?.barcode || search}
                 readOnly={!!pendingProduct} disabled={saving} onKeyDown={searchKeys} onChange={(event) => {
                   setSearch(event.target.value); setDescription(''); setSearchIndex(null); setError('');
                 }}/>
@@ -474,18 +507,19 @@ export default function Sales() {
               <button type="button" className="btn-secondary" onClick={() => { pendingFocus.current = 'search'; setPendingProduct(null); setError(''); }}>Cancelar</button>
             </div>
           </div>}
-          {!pendingProduct && <div className="border-b border-surface-200 px-3 py-1.5">
-            <p className="mb-1 text-xs text-surface-600">{term ? `${filteredProducts.length} resultado(s)` : `${products.length} produtos disponíveis`}</p>
-            <div className="pos-products flex flex-wrap gap-1.5 overflow-y-auto">
-              {filteredProducts.map((product, row) => <button key={product.id} id={`sale-match-${row}`} type="button" onClick={() => addProduct(product)}
-                className={`max-w-full break-words rounded-sm border px-2 py-1 text-left text-xs hover:border-brand-400 hover:bg-brand-50 disabled:opacity-50 ${row === searchIndex ? 'border-brand-500 bg-brand-50' : 'border-surface-200 bg-white'}`}
+          {!pendingProduct && term && <section aria-label="Resultados da busca" className="border-b border-surface-200 px-3 py-1.5">
+            <div className="pos-search-results overflow-y-auto">
+              {filteredProducts.map((product, row) => <button key={product.id} id={`sale-match-${row}`} type="button"
+                onClick={() => { searchRef.current = search ? codeRef.current : descriptionRef.current; beginProduct(product); }}
+                className={`block w-full break-words border-b border-surface-100 px-2 py-1 text-left text-xs hover:bg-brand-50 disabled:opacity-50 ${row === searchIndex ? 'bg-brand-100' : 'bg-white'}`}
                 disabled={saving || product.salePrice === null || quantityInCart(product.id) >= product.availableQuantity}>
-                <strong>{product.name}</strong> · {product.salePrice === null ? 'Sem preço' : money(product.salePrice)} · {Number((product.availableQuantity - quantityInCart(product.id)).toFixed(3)).toLocaleString('pt-BR')} {product.unit}
+                <strong>{product.name}</strong>{(product.sku || product.barcode) && ` · ${product.sku || product.barcode}`}
+                {' · '}{product.salePrice === null ? 'Sem preço' : money(product.salePrice)} · {Number((product.availableQuantity - quantityInCart(product.id)).toFixed(3)).toLocaleString('pt-BR')} {product.unit}
               </button>)}
               {productsLoading && <p role="status" className="py-1 text-xs text-surface-600">Carregando produtos...</p>}
               {!productsLoading && !filteredProducts.length && <p className="py-1 text-xs text-surface-600">Nenhum produto encontrado neste local.</p>}
             </div>
-          </div>}
+          </section>}
           <div className="pos-cart min-w-0">
             <h2 className="border-b border-surface-200 px-3 py-2 text-sm font-semibold">Itens da venda ({cart.length})</h2>
             <table className="pos-table w-full table-fixed text-left text-sm">
@@ -520,7 +554,9 @@ export default function Sales() {
 
     <footer className="pos-footer grid min-w-0 gap-2 border-t border-surface-300 bg-white px-3 py-2">
       <div className="min-w-0 self-end">
-        {canCreate && locationId && <p className="pos-shortcuts mb-1 text-xs text-surface-600">Enter na quantidade conclui · Shift+Enter adiciona outro item · F6 comanda</p>}
+        {canCreate && locationId && <p className="pos-shortcuts mb-1 text-xs text-surface-600">
+          {selectedCommand ? 'Enter na quantidade conclui com a comanda' : 'Enter na quantidade abre o pagamento'} · Shift+Enter adiciona outro item · F6 comanda
+        </p>}
         {operationStatus && <p role="status" className="mb-1 text-xs font-medium text-brand-800">{operationStatus}</p>}
         {printMode === 'native' && <Notice tone={nativePrinter?.available ? 'info' : 'warning'} compact>Impressão nativa · {nativePrinter?.available ? nativePrinter.label : 'Confira a impressora em Administração'}</Notice>}
         {printMode === 'browser' && <Notice tone="info" compact>Impressão pelo navegador · impressora padrão</Notice>}
@@ -531,22 +567,24 @@ export default function Sales() {
       {canCreate && locationId && <div className="pos-finalize min-w-0">
         <div className="pos-checkout-values grid min-w-0 items-end gap-2">
           {selectedCommand ? <p className="text-xs font-medium text-brand-800">Pagamento com saldo da comanda</p> : <label className="grid min-w-0 gap-1 text-xs font-semibold">Forma de pagamento
-            <select ref={paymentRef} className="min-w-0 w-full font-normal" value={paymentMethod} disabled={saving} onChange={(event) => {
-              const method = event.target.value; setPaymentMethod(method); waitingForCard.current = method === 'COMANDA';
-              if (method === 'COMANDA') cardInputRef.current?.focus();
-            }} onKeyDown={(event) => {
-              if (event.key !== 'Enter') return;
-              event.preventDefault();
-              if (paymentMethod === 'COMANDA') { waitingForCard.current = true; cardInputRef.current?.focus(); }
-              else finishRef.current?.focus();
-            }}>{paymentMethods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+            <select ref={paymentRef} aria-label="Forma de pagamento" aria-describedby="sale-payment-keys" className="min-w-0 w-full font-normal"
+              value={paymentMethod} disabled={saving} onChange={(event) => {
+                if (checkingCard) return;
+                paymentShortcut.current = null;
+                const method = event.target.value as PaymentMethod;
+                changePayment(method);
+                if (method === 'COMANDA') cardInputRef.current?.focus();
+              }}
+              onKeyDown={paymentKeys}>{paymentMethods.map(([value, label], i) => <option key={value} value={value}>{i + 1} · {label}</option>)}</select>
+            <span id="sale-payment-keys" className="font-normal text-surface-600">Use as setas ou 1 a {Math.min(6, paymentMethods.length)}.</span>
           </label>}
           <div className="min-w-0 text-right">
             <p className="text-xs font-semibold text-surface-700">Total dos produtos</p>
             <strong className="pos-value break-words font-bold tabular-nums text-surface-900">{money(total)}</strong>
           </div>
         </div>
-        <button ref={finishRef} type="button" className="btn-primary mt-1 w-full" disabled={saving || !cart.length || !!pendingProduct || (paymentMethod === 'COMANDA' && !selectedCommand)} onClick={finishSale}>{saving ? 'Processando...' : 'Concluir venda'}</button>
+        <button ref={finishRef} type="button" className="btn-primary mt-1 w-full" disabled={saving || checkingCard || !cart.length || !!pendingProduct || (paymentMethod === 'COMANDA' && !selectedCommand)}
+          onKeyDown={(event) => { if (event.key === 'Enter' && event.repeat) event.preventDefault(); }} onClick={finishSale}>{saving ? 'Processando...' : 'Concluir venda'}</button>
       </div>}
     </footer>
 

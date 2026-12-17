@@ -6,7 +6,7 @@ import { api } from '../lib/api';
 import { printSaleReceipt, receiptRows } from '../lib/saleReceipt';
 import { savePrintMode } from '../lib/printMode';
 
-vi.mock('../lib/api', () => ({ api: { getSaleProducts: vi.fn(), getSales: vi.fn(), getWorkstationStatus: vi.fn(), createSale: vi.fn(), getPrintJob: vi.fn(), printSale: vi.fn(), reverseSale: vi.fn() } }));
+vi.mock('../lib/api', () => ({ api: { identifyRFIDCard: vi.fn(), getSaleProducts: vi.fn(), getSales: vi.fn(), getWorkstationStatus: vi.fn(), createSale: vi.fn(), getPrintJob: vi.fn(), printSale: vi.fn(), reverseSale: vi.fn() } }));
 const showToast = vi.hoisted(() => vi.fn());
 vi.mock('../components/Toast', () => ({ useToast: () => ({ showToast }) }));
 vi.mock('../lib/saleReceipt', async (original) => ({ ...await original<typeof import('../lib/saleReceipt')>(), printSaleReceipt: vi.fn() }));
@@ -14,10 +14,9 @@ vi.mock('../components/ConfirmDialog', () => ({ useConfirm: () => ({ prompt: vi.
 vi.mock('../components/Layout', () => ({ hasActionPermission: (permission: string) => ['sales:view', 'sales:create', 'sales:reverse'].includes(permission) }));
 const account = vi.hoisted(() => ({ role: 'ADMINISTRADOR', locations: [{ id: 'bar-1' }], workLocation: null as null | { id: string; name: string; allowsSale: boolean } }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: account }) }));
-vi.mock('../components/RFIDCommandPanel', () => ({ default: ({ onSelect, cardInputRef }: any) => <><input aria-label="Número ou leitura da comanda" ref={cardInputRef}/><button onClick={() => onSelect({ comandaId: 'comanda-1', cardCode: '1234', valorTotal: 20, status: 'active' })}>Simular comanda</button></> }));
 vi.mock('../lib/uuid', () => ({ createUuid: () => 'requisicao-1' }));
 
-const product = { id: 'p1', name: 'Refrigerante', sku: '123', unit: 'un', salePrice: 5, availableQuantity: 3 };
+const product = { id: 'p1', name: 'Refrigerante', sku: '123', barcode: '7890123456789', unit: 'un', salePrice: 5, availableQuantity: 3 };
 const directSale = { id: 'sale-1', number: 12, createdAt: '2026-12-01T12:00:00Z', status: 'CONCLUIDA',
   location: { name: 'Bar' }, registeredBy: { name: 'Operador' }, paymentMethod: 'PIX',
   subtotal: 5, discount: 0, totalAmount: 5, items: [{ product, quantity: 1, unitPrice: 5, total: 5 }],
@@ -28,12 +27,25 @@ function renderSales(path = '/sales') {
   return render(<MemoryRouter initialEntries={[path]}><Routes><Route path="/sales/*" element={<Sales/>}/></Routes></MemoryRouter>);
 }
 
+async function chooseRefrigerante(value = '123') {
+  const search = screen.getByLabelText('Código (F2)');
+  fireEvent.change(search, { target: { value } });
+  await screen.findByRole('button', { name: /Refrigerante/ });
+  fireEvent.keyDown(search, { key: 'Enter' });
+  return screen.getByLabelText<HTMLInputElement>('Quantidade (un)');
+}
+
+async function addRefrigerante() {
+  fireEvent.keyDown(await chooseRefrigerante(), { key: 'Enter', shiftKey: true });
+}
+
 describe('Frente de vendas', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     account.workLocation = { id: 'bar-1', name: 'Bar', allowsSale: true };
     vi.mocked(printSaleReceipt).mockReset();
     vi.mocked(api.getSaleProducts).mockResolvedValue([product]);
+    vi.mocked(api.identifyRFIDCard).mockResolvedValue({ data: { comandaId: 'comanda-1', cardCode: '1234', valorTotal: 20, status: 'active' } });
     vi.mocked(api.getSales).mockResolvedValue({ data: [], summary: { completedSales: 0, totalAmount: 0 } });
     vi.mocked(api.getWorkstationStatus).mockResolvedValue({ bound: false });
     vi.mocked(api.createSale).mockResolvedValue({ number: 1, totalAmount: 10, printWarning: { message: 'Sem impressora' } });
@@ -47,7 +59,9 @@ describe('Frente de vendas', () => {
     expect(screen.getByRole('heading', { name: /Outro bar/ })).toBeTruthy();
     expect(screen.queryByLabelText(/Local de venda|Desconto/)).toBeNull();
     expect(screen.queryByText('Venda, baixa no estoque e emissão automática de comprovante')).toBeNull();
-    expect(await screen.findByRole('button', { name: /Refrigerante/ })).toBeTruthy();
+    await waitFor(() => expect(api.getSaleProducts).toHaveBeenCalledWith('bar-2'));
+    expect(screen.queryByRole('region', { name: 'Resultados da busca' })).toBeNull();
+    expect(screen.queryByText(/produtos disponíveis/)).toBeNull();
     expect(vi.mocked(api.getSaleProducts).mock.calls).toEqual([['bar-2']]);
   });
 
@@ -61,7 +75,7 @@ describe('Frente de vendas', () => {
     vi.mocked(api.getSales).mockResolvedValue({ data: [sale], summary: { completedSales: 1, totalAmount: 5 } });
     renderSales();
     expect(await screen.findByText(/Impressão nativa · Elgin/)).toBeTruthy();
-    fireEvent.click(await screen.findByRole('button', { name: /Refrigerante/ }));
+    await addRefrigerante();
     fireEvent.click(screen.getByRole('button', { name: 'Concluir venda' }));
     await waitFor(() => expect(printSale).toHaveBeenCalledWith(sale.id, false));
     expect(api.createSale).toHaveBeenCalledWith(expect.objectContaining({ printMode: 'native', printReceipt: false }));
@@ -79,7 +93,7 @@ describe('Frente de vendas', () => {
     vi.mocked(api.createSale).mockResolvedValue(directSale);
     renderSales();
     expect(screen.getByText(/Impressão pelo navegador/)).toBeTruthy();
-    fireEvent.click(await screen.findByRole('button', { name: /Refrigerante/ }));
+    await addRefrigerante();
     fireEvent.click(screen.getByRole('button', { name: 'Concluir venda' }));
     await waitFor(() => expect(printSaleReceipt).toHaveBeenCalledWith(directSale));
     expect(api.createSale).toHaveBeenCalledWith(expect.objectContaining({ printMode: 'browser', printReceipt: false }));
@@ -93,7 +107,7 @@ describe('Frente de vendas', () => {
     vi.mocked(api.createSale).mockResolvedValue(directSale);
     vi.mocked(printSaleReceipt).mockImplementationOnce(() => { throw new Error('Não disponível'); });
     renderSales();
-    fireEvent.click(await screen.findByRole('button', { name: /Refrigerante/ }));
+    await addRefrigerante();
     fireEvent.click(screen.getByRole('button', { name: 'Concluir venda' }));
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('warning', expect.stringMatching(/Venda concluída.*Reimprimir/)));
     expect(screen.getByText(/Nenhum item na venda/)).toBeTruthy();
@@ -107,7 +121,7 @@ describe('Frente de vendas', () => {
     savePrintMode('browser');
     vi.mocked(api.createSale).mockResolvedValue(sale);
     renderSales();
-    fireEvent.click(await screen.findByRole('button', { name: /Refrigerante/ }));
+    await addRefrigerante();
     fireEvent.click(screen.getByRole('button', { name: 'Concluir venda' }));
     await waitFor(() => expect(showToast).toHaveBeenCalledWith('warning', expect.any(String)));
     expect(printSaleReceipt).not.toHaveBeenCalled();
@@ -127,11 +141,14 @@ describe('Frente de vendas', () => {
 
   it('apresenta saldo, itens em tabela e conclui a venda com os valores corretos', async () => {
     renderSales();
-    fireEvent.click(await screen.findByRole('button', { name: /Refrigerante/ }));
+    await addRefrigerante();
     expect(screen.getByRole('table')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Aumentar quantidade de Refrigerante' }));
     expect((screen.getByLabelText('Quantidade de Refrigerante') as HTMLInputElement).value).toBe('2');
-    fireEvent.click(screen.getByRole('button', { name: 'Simular comanda' }));
+    const card = screen.getByLabelText('Número ou leitura da comanda');
+    fireEvent.change(card, { target: { value: '1234' } });
+    fireEvent.keyDown(card, { key: 'Enter' });
+    await screen.findByText('Pagamento com saldo da comanda');
     expect(document.activeElement).toBe(screen.getByLabelText('Código (F2)'));
     expect(screen.getByText('Saldo disponível').parentElement?.textContent).toContain('20,00');
     expect(screen.queryByLabelText('Forma de pagamento')).toBeNull();
@@ -144,34 +161,83 @@ describe('Frente de vendas', () => {
     await waitFor(() => expect(screen.getByText(/Nenhum item na venda/)).toBeTruthy());
   });
 
-  it('permite pesquisar e remover um item', async () => {
+  it('permite buscar por barras, selecionar com clique e remover um item', async () => {
     renderSales();
-    fireEvent.change(await screen.findByLabelText('Código (F2)'), { target: { value: '123' } });
+    fireEvent.change(screen.getByLabelText('Código (F2)'), { target: { value: product.barcode } });
     fireEvent.click(await screen.findByRole('button', { name: /Refrigerante/ }));
+    expect(document.activeElement).toBe(screen.getByLabelText('Quantidade (un)'));
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
     const table = screen.getByRole('table');
     expect(within(table).getByText('Refrigerante')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Resultados da busca' })).toBeNull();
     fireEvent.click(within(table).getByRole('button', { name: 'Remover Refrigerante' }));
     expect(screen.getByText(/Nenhum item na venda/)).toBeTruthy();
   });
 
-  it('foca a comanda na abertura, usa F2 para o código e conclui com Enter na quantidade', async () => {
+  it('foca a comanda, usa F2 para o código e navega no pagamento sem cobrar no segundo Enter', async () => {
     renderSales();
-    const search = await screen.findByLabelText('Código (F2)');
-    await screen.findByRole('button', { name: /Refrigerante/ });
+    const search = screen.getByLabelText('Código (F2)');
     const card = screen.getByLabelText('Número ou leitura da comanda');
     expect(document.activeElement).toBe(card);
     fireEvent.keyDown(card, { key: 'F2' });
     expect(document.activeElement).toBe(search);
-    fireEvent.change(search, { target: { value: '123' } });
-    fireEvent.keyDown(search, { key: 'Enter' });
-    const quantity = await screen.findByLabelText('Quantidade (un)');
+    const quantity = await chooseRefrigerante();
     expect(document.activeElement).toBe(quantity);
-    expect(api.createSale).not.toHaveBeenCalled();
     fireEvent.change(quantity, { target: { value: '2' } });
     fireEvent.keyDown(quantity, { key: 'Enter' });
+    const payment = screen.getByLabelText<HTMLSelectElement>('Forma de pagamento');
+    expect(document.activeElement).toBe(payment);
+    expect(api.createSale).not.toHaveBeenCalled();
+    fireEvent.keyDown(payment, { key: 'ArrowDown' });
+    expect(payment.value).toBe('DINHEIRO');
+    fireEvent.keyDown(payment, { key: 'ArrowUp' });
+    expect(payment.value).toBe('PIX');
+    fireEvent.keyDown(payment, { key: '4' });
+    expect(payment.value).toBe('CARTAO_CREDITO');
+    fireEvent.keyDown(payment, { key: '7' });
+    expect(payment.value).toBe('CARTAO_CREDITO');
+    fireEvent.keyDown(payment, { key: '6' });
+    expect(payment.value).toBe('OUTRO');
+    fireEvent.keyDown(payment, { key: 'Enter', repeat: true });
+    expect(document.activeElement).toBe(payment);
+    fireEvent.keyDown(payment, { key: 'Enter' });
+    const finish = screen.getByRole('button', { name: 'Concluir venda' });
+    expect(document.activeElement).toBe(finish);
+    expect(api.createSale).not.toHaveBeenCalled();
+    fireEvent.click(finish);
     await waitFor(() => expect(api.createSale).toHaveBeenCalledTimes(1));
-    expect(api.createSale).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: 'PIX', items: [{ productId: 'p1', quantity: 2, unitPrice: 5 }] }));
+    expect(api.createSale).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: 'OUTRO', items: [{ productId: 'p1', quantity: 2, unitPrice: 5 }] }));
     expect(vi.mocked(api.createSale).mock.calls[0][0]).not.toHaveProperty('discount');
+    expect(api.identifyRFIDCard).not.toHaveBeenCalled();
+  });
+
+  it('bipa a comanda no pagamento e só debita quando o operador confirma', async () => {
+    vi.spyOn(performance, 'now').mockReturnValue(0);
+    renderSales();
+    fireEvent.keyDown(await chooseRefrigerante(), { key: 'Enter' });
+    const payment = screen.getByLabelText<HTMLSelectElement>('Forma de pagamento');
+    expect(document.activeElement).toBe(payment);
+    for (const digit of '1234567890') fireEvent.keyDown(payment, { key: digit });
+    fireEvent.keyDown(payment, { key: 'Enter' });
+    await screen.findByText('Pagamento com saldo da comanda');
+    expect(api.identifyRFIDCard).toHaveBeenCalledWith('1234567890', expect.any(AbortSignal));
+    expect(screen.queryByLabelText('Forma de pagamento')).toBeNull();
+    expect(api.createSale).not.toHaveBeenCalled();
+    const finish = screen.getByRole('button', { name: 'Concluir venda' });
+    expect(document.activeElement).toBe(finish);
+    fireEvent.click(finish);
+    await waitFor(() => expect(api.createSale).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: 'COMANDA', comandaId: 'comanda-1' })));
+    vi.restoreAllMocks();
+  });
+
+  it('com a comanda já identificada, Enter na quantidade conclui pelo saldo', async () => {
+    renderSales();
+    const card = screen.getByLabelText('Número ou leitura da comanda');
+    fireEvent.change(card, { target: { value: '1234' } });
+    fireEvent.keyDown(card, { key: 'Enter' });
+    await screen.findByText('Pagamento com saldo da comanda');
+    fireEvent.keyDown(await chooseRefrigerante(), { key: 'Enter' });
+    await waitFor(() => expect(api.createSale).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: 'COMANDA', comandaId: 'comanda-1' })));
   });
 
   it('não sugere local nem permite venda se a sessão não está em local habilitado', () => {
@@ -186,11 +252,7 @@ describe('Frente de vendas', () => {
 
   it('rejeita fração para unidade e quantidade acima do estoque', async () => {
     renderSales();
-    await screen.findByRole('button', { name: /Refrigerante/ });
-    const search = screen.getByLabelText('Código (F2)');
-    fireEvent.change(search, { target: { value: '123' } });
-    fireEvent.keyDown(search, { key: 'Enter' });
-    const quantity = await screen.findByLabelText('Quantidade (un)');
+    const quantity = await chooseRefrigerante();
     fireEvent.change(quantity, { target: { value: '0,42' } });
     fireEvent.keyDown(quantity, { key: 'Enter' });
     expect(screen.getByText(/quantidade inteira maior que zero/)).toBeTruthy();
@@ -204,8 +266,8 @@ describe('Frente de vendas', () => {
     vi.mocked(api.getSaleProducts).mockResolvedValue([product, { ...product, id: 'p2', name: 'Refrigerante zero', sku: '456' }]);
     renderSales();
     const search = await screen.findByLabelText('Descrição (F4)');
-    await screen.findByRole('button', { name: /Refrigerante zero/ });
     fireEvent.change(search, { target: { value: 'Refrigerante' } });
+    await screen.findByRole('button', { name: /Refrigerante zero/ });
     fireEvent.keyDown(search, { key: 'Enter' });
     const quantity = await screen.findByLabelText('Quantidade (un)');
     fireEvent.keyDown(quantity, { key: 'Enter', shiftKey: true });
@@ -224,7 +286,7 @@ describe('Frente de vendas', () => {
   it('F6 prepara leitura da comanda e não envia venda sem identificação', async () => {
     renderSales();
     const search = await screen.findByLabelText('Código (F2)');
-    fireEvent.click(await screen.findByRole('button', { name: /Refrigerante/ }));
+    await addRefrigerante();
     fireEvent.keyDown(search, { key: 'F6' });
     expect((screen.getByLabelText('Forma de pagamento') as HTMLSelectElement).value).toBe('COMANDA');
     expect(document.activeElement).toBe(screen.getByLabelText('Número ou leitura da comanda'));
@@ -236,7 +298,7 @@ describe('Frente de vendas', () => {
     let resolve!: (value: any) => void;
     vi.mocked(api.createSale).mockImplementation(() => new Promise((done) => { resolve = done; }));
     renderSales();
-    fireEvent.click(await screen.findByRole('button', { name: /Refrigerante/ }));
+    await addRefrigerante();
     const button = screen.getByRole('button', { name: 'Concluir venda' });
     fireEvent.click(button);
     fireEvent.click(button);
@@ -247,7 +309,7 @@ describe('Frente de vendas', () => {
 
   it('consulta produtos em tela própria e volta com o carrinho intacto', async () => {
     renderSales();
-    fireEvent.click(await screen.findByRole('button', { name: /Refrigerante/ }));
+    await addRefrigerante();
     fireEvent.click(screen.getByRole('link', { name: 'Consultar produtos' }));
     expect(screen.getByRole('heading', { name: /Consulta de produtos/ })).toBeTruthy();
     const search = screen.getByLabelText('Nome ou código do produto');
@@ -264,11 +326,11 @@ describe('Frente de vendas', () => {
   it('F4 busca pelo nome com caixa, acentos, espaços e ordem das palavras diferentes', async () => {
     vi.mocked(api.getSaleProducts).mockResolvedValue([product, { ...product, id: 'p2', name: 'Água mineral sem gás', sku: '987' }]);
     renderSales();
-    await screen.findByRole('button', { name: /Água mineral/ });
     fireEvent.keyDown(screen.getByLabelText('Número ou leitura da comanda'), { key: 'F4' });
     const description = screen.getByLabelText('Descrição (F4)');
     expect(document.activeElement).toBe(description);
     fireEvent.change(description, { target: { value: '  GAS   AGUA  ' } });
+    await screen.findByRole('button', { name: /Água mineral/ });
     expect(screen.queryByRole('button', { name: /Refrigerante/ })).toBeNull();
     fireEvent.keyDown(description, { key: 'Enter' });
     expect(screen.getByText('Produto selecionado:').parentElement?.textContent).toContain('Água mineral sem gás');

@@ -159,7 +159,7 @@ select {
 .pos-items { grid-area: items; }
 .pos-fields { grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 6.5rem); }
 .pos-description { grid-column: 1 / -1; }
-.pos-products { max-height: 6rem; }
+.pos-search-results { max-height: 8rem; }
 .pos-value { font-size: clamp(1.4rem, 3cqw, 2.15rem); line-height: 1.1; }
 .pos-table :is(th, td) { padding: .35rem .4rem; overflow-wrap: anywhere; }
 .pos-item-code { display: none; }
@@ -210,14 +210,14 @@ select {
 
 /* On short screens the work area scrolls, not the total or checkout button. */
 @media (max-height: 720px) {
-  .pos-screen .pos-products { max-height: 3.25rem; }
+  .pos-screen .pos-search-results { max-height: 5rem; }
 }
 @media (max-height: 500px) {
   .pos-footer .pos-value { font-size: 1.25rem; }
   .pos-footer > :first-child { max-height: 2.25rem; overflow-y: auto; }
 }
 
-.large-text .pos-screen .pos-products { max-height: 3.25rem; }
+.large-text .pos-screen .pos-search-results { max-height: 5rem; }
 .large-text .pos-screen .pos-shortcuts { font-size: 0.8125rem; }
 
 @media (max-width: 768px) {

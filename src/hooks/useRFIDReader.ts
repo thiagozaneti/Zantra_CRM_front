@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 
 export interface UseRFIDReaderOptions {
   enabled?: boolean;
@@ -10,6 +10,8 @@ export interface UseRFIDReaderOptions {
   duplicateIntervalMs?: number;
   allowedPattern?: RegExp;
   ignoreWhenTyping?: boolean;
+  // A checkout select can accept numbered shortcuts and a fast RFID scan terminated by Enter.
+  shortcutTargetRef?: RefObject<HTMLElement>;
   preventDefaultWhenActive?: boolean;
   onRead: (cardCode: string) => void | Promise<void>;
   onInvalidRead?: (value: string) => void;
@@ -48,6 +50,7 @@ export function useRFIDReader(options: UseRFIDReaderOptions): UseRFIDReaderResul
   const settingsRef = useRef({ ...DEFAULTS, ...options });
   settingsRef.current = { ...DEFAULTS, ...options };
   const bufferRef = useRef('');
+  const shortcutReadRef = useRef(false);
   const lastKeyAtRef = useRef<number | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastReadRef = useRef<{ code: string; at: number } | null>(null);
@@ -63,7 +66,7 @@ export function useRFIDReader(options: UseRFIDReaderOptions): UseRFIDReaderResul
   }, []);
 
   const resetBuffer = useCallback(() => {
-    clearTimer(); bufferRef.current = ''; lastKeyAtRef.current = null;
+    clearTimer(); bufferRef.current = ''; lastKeyAtRef.current = null; shortcutReadRef.current = false;
     if (mountedRef.current) setIsReading(false);
   }, [clearTimer]);
 
@@ -89,28 +92,41 @@ export function useRFIDReader(options: UseRFIDReaderOptions): UseRFIDReaderResul
   const handleKeyDown = useCallback((event: KeyboardEvent) => {
     const settings = settingsRef.current;
     if (!settings.enabled || processingRef.current || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
-    if (settings.ignoreWhenTyping && isEditableElement(event.target)) return;
+    const atShortcut = !!settings.shortcutTargetRef?.current && event.target === settings.shortcutTargetRef.current;
+    if (bufferRef.current && shortcutReadRef.current !== atShortcut) resetBuffer();
+    if (settings.ignoreWhenTyping && isEditableElement(event.target) && !atShortcut) return;
     if (event.key === settings.terminatorKey) {
+      if (atShortcut && (bufferRef.current.length < settings.minimumLength || lastKeyAtRef.current === null ||
+          performance.now() - lastKeyAtRef.current > settings.maximumIntervalMs)) {
+        resetBuffer();
+        return;
+      }
       if (bufferRef.current) { if (settings.preventDefaultWhenActive) event.preventDefault(); void finalize(); }
       return;
     }
-    if (ignoredKeys.has(event.key) || event.key.length !== 1 || !matches(settings.allowedPattern, event.key)) return;
+    if (ignoredKeys.has(event.key) || event.key.length !== 1 || !matches(settings.allowedPattern, event.key)) {
+      if (atShortcut && bufferRef.current) resetBuffer();
+      return;
+    }
     const now = performance.now();
     if (lastKeyAtRef.current !== null && now - lastKeyAtRef.current > settings.maximumIntervalMs) bufferRef.current = '';
     lastKeyAtRef.current = now;
+    shortcutReadRef.current = atShortcut;
     bufferRef.current += event.key;
     if (bufferRef.current.length > settings.maximumLength) { settings.onInvalidRead?.(bufferRef.current); resetBuffer(); return; }
-    if (settings.preventDefaultWhenActive) event.preventDefault();
-    if (mountedRef.current) setIsReading(true);
+    if (!atShortcut && settings.preventDefaultWhenActive) event.preventDefault();
+    if (mountedRef.current && (!atShortcut || bufferRef.current.length >= settings.minimumLength)) setIsReading(true);
     clearTimer();
-    timeoutRef.current = setTimeout(() => void finalize(), settings.readingTimeoutMs);
+    // At payment, the numeric keys remain shortcuts unless a complete scan ends with Enter.
+    timeoutRef.current = setTimeout(atShortcut ? resetBuffer : () => void finalize(), settings.readingTimeoutMs);
   }, [clearTimer, finalize, resetBuffer]);
 
   useEffect(() => {
     mountedRef.current = true;
-    if (options.enabled !== false) window.addEventListener('keydown', handleKeyDown);
-    return () => { mountedRef.current = false; window.removeEventListener('keydown', handleKeyDown); resetBuffer(); };
-  }, [handleKeyDown, options.enabled, resetBuffer]);
+    const capture = !!options.shortcutTargetRef;
+    if (options.enabled !== false) window.addEventListener('keydown', handleKeyDown, capture);
+    return () => { mountedRef.current = false; window.removeEventListener('keydown', handleKeyDown, capture); resetBuffer(); };
+  }, [handleKeyDown, options.enabled, options.shortcutTargetRef, resetBuffer]);
 
   return {
     isListening: options.enabled !== false, isReading, lastCardCode, lastReadAt,
